@@ -20,24 +20,26 @@ public final class GroupGpuMesh implements AutoCloseable {
     private final float[] textureCoordinates;
     private MaterialAtlasLayout atlasLayout;
     private int atlasWidth,atlasHeight;
+    private final boolean spatialMask;
     public GroupGpuMesh(GeoModel model) {
         var runs=new ArrayList<Range>();
         int count=0;
         for(var bone:model.bakedBones)for(var cube:bone.acceleratedCubes())count+=cube.quads.size()*6;
         vertices=count;
         textureCoordinates=new float[vertices*2];
-        hasTranslucentFaces=model.bakedBones.stream().flatMap(b->b.acceleratedCubes().stream()).flatMap(c->c.quads.stream()).anyMatch(q->q.isTranslucent);
+        hasTranslucentFaces=!model.overlayOnly && model.bakedBones.stream().filter(b->b.extraCullingGroup>=0).flatMap(b->b.acceleratedCubes().stream()).flatMap(c->c.quads.stream()).anyMatch(q->q.translucentTextures==null?q.isTranslucent:!q.translucentTextures.isEmpty());
+        spatialMask=hasTranslucentFaces || model.overlayOnly;
         GeoModel source=model.renderSource==null?model:model.renderSource;
         var groups=new java.util.HashSet<Integer>();
-        for(var bone:model.bakedBones)if(!bone.acceleratedCubes().isEmpty())groups.add(bone.surfaceGroup);
+        for(var bone:model.bakedBones)if(hasTranslucentFaces && bone.extraCullingGroup>=0 && !bone.acceleratedCubes().isEmpty())groups.add(bone.extraCullingGroup);
         var ids=new java.util.IdentityHashMap<GeoModel.BakedCube,Integer>();
         var leaves=new ArrayList<SurfaceBvh.Leaf>();
         var sourceCubes=new ArrayList<GeoModel.BakedCube>();var sourceBones=new ArrayList<Integer>();
         for(int i=0;i<source.bakedBones.size();i++) {
-            var bone=source.bakedBones.get(i);if(!groups.contains(bone.surfaceGroup))continue;
+            var bone=source.bakedBones.get(i);if(!groups.contains(bone.extraCullingGroup))continue;
             for(var cube:bone.acceleratedCubes()) {
                 ids.put(cube,sourceCubes.size());sourceCubes.add(cube);sourceBones.add(i);
-                leaves.add(new SurfaceBvh.Leaf(leaves.size(),bone.surfaceGroup,bounds(cube)));
+                leaves.add(new SurfaceBvh.Leaf(leaves.size(),bone.extraCullingGroup,bounds(cube)));
             }
         }
         solidCount=sourceCubes.size();bvh=new SurfaceBvh(leaves);
@@ -56,13 +58,13 @@ public final class GroupGpuMesh implements AutoCloseable {
                 }else bounds.position(bounds.position()+96);
                 bounds.putFloat(box[0]).putFloat(box[1]).putFloat(box[2]).putInt(bvh.roots[cubeId]);
                 bounds.putFloat(box[3]).putFloat(box[4]).putFloat(box[5]).putFloat(0);
-                bounds.putInt(boneId).putInt(bone.surfaceGroup).putInt(closed?1:0).putInt(bone.partMask);
+                bounds.putInt(boneId).putInt(bone.extraCullingGroup).putInt(closed?1:0).putInt(bone.partMask);
             }
             int first=0;
             for(int boneId=0;boneId<model.bakedBones.size();boneId++) {
                 var bone=model.bakedBones.get(boneId);int start=first;
                 for(var cube:bone.acceleratedCubes()) {
-                    int cubeId=ids.get(cube.sourceCube==null?cube:cube.sourceCube);
+                    int cubeId=ids.getOrDefault(cube.sourceCube==null?cube:cube.sourceCube,-1);
                     for(var q:cube.quads) {
                         int normal=0;for(int axis=0;axis<3;axis++)normal|=(Math.round(q.normal[axis]*511)&1023)<<(axis*10);
                         for(int v:new int[]{0,1,2,0,2,3}) {
@@ -86,6 +88,7 @@ public final class GroupGpuMesh implements AutoCloseable {
             GL20.glEnableVertexAttribArray(2);GL20.glVertexAttribPointer(2,4,GL33.GL_INT_2_10_10_10_REV,true,32,20);
             GL20.glEnableVertexAttribArray(3);GL30.glVertexAttribIPointer(3,1,GL11.GL_UNSIGNED_SHORT,32,24);
             GL20.glEnableVertexAttribArray(4);GL20.glVertexAttribPointer(4,1,GL11.GL_UNSIGNED_BYTE,false,32,27);
+            GL20.glEnableVertexAttribArray(5);GL30.glVertexAttribIPointer(5,1,GL11.GL_UNSIGNED_INT,32,28);
             complete=true;
         } finally {MemoryUtil.memFree(data);if(bounds!=null)MemoryUtil.memFree(bounds);if(!complete){if(allocated[0]!=0)GL15.glDeleteBuffers(allocated[0]);if(allocated[1]!=0)GL30.glDeleteVertexArrays(allocated[1]);if(allocated[2]!=0)GL15.glDeleteBuffers(allocated[2]);}}
     }
@@ -113,7 +116,7 @@ public final class GroupGpuMesh implements AutoCloseable {
     public MaterialAtlasLayout atlasLayout(int width,int height) {
         if(atlasLayout==null || atlasWidth!=width || atlasHeight!=height) {
             if(atlasLayout!=null)atlasLayout.close();
-            atlasLayout=new MaterialAtlasLayout(textureCoordinates,width,height,GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE));
+            atlasLayout=new MaterialAtlasLayout(textureCoordinates,width,height,GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE),spatialMask?32:0);
             atlasWidth=width;atlasHeight=height;
         }
         atlasLayout.bind();return atlasLayout;

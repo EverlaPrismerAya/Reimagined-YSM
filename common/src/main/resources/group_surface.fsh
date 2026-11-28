@@ -20,10 +20,12 @@ in vec2 uv;
 in vec4 vertexColor;
 out vec4 fragColor;
 void main() {
+    if(mode==1 && rysmOutlineMasked()) discard;
     vec4 tex=texture(texture0,uv);
     if(tex.a<0.1) discard;
     if(alphaMode==1 && tex.a<0.99) discard;
     if(alphaMode==2 && tex.a>=0.99) discard;
+    if(mode==2){fragColor=vec4(1);return;}
     fragColor=mode==1 ? vec4(tint.rgb,tex.a*vertexColor.a) : tex*vertexColor;
     vec3 n=normalize(normal);
     float shade=min(1.0,(max(0.0,dot(normalize(light0),n))+max(0.0,dot(normalize(light1),n)))*.6+.4);

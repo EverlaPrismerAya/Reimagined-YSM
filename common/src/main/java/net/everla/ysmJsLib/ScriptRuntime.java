@@ -166,7 +166,7 @@ public final class ScriptRuntime {
         groups.computeIfAbsent(group,key->new JsonObject());
         if(values.length==2)mergeGroup(group,properties(values[1]));
         var builder=object(Context.getCurrentContext());
-        for(String key:List.of("physics","end","collider","glow","item","facingCamera","cosmic","outline","frameAnimation"))
+        for(String key:List.of("physics","end","collider","glow","item","facingCamera","cosmic","outline","frameAnimation","extraCulling"))
             define(builder,key,options -> {
                 if(!registering)throw new IllegalStateException("Registration is closed");
                 if(options.length>1)throw new IllegalArgumentException("Expected one effect value");

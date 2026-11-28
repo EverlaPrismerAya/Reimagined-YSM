@@ -45,6 +45,17 @@ Rysm.model('group_modifier', event => {
 
 更多参数和 `game` 字段见 [Wiki 脚本速查](../../wiki/scripting.md#game-速查)。
 
+普通半透明组默认沿用上游渲染。只有需要去除组内相交方块内部半透明面时才开启额外剔除：
+
+```js
+Rysm.model('group_modifier', event => {
+  event.modify('glass').extraCulling(true);
+  event.modify('glass_decoration').extraCulling(false);
+});
+```
+
+`extraCulling` 只接受布尔值。子组继承父组的开关，显式 `false` 可关闭继承；相同启用组内的方块共同剔除，独立声明的组各自计算。关闭时不建立额外剔除的体积树。描边按声明组的整体可见轮廓绘制，无需开启此开关。
+
 ## 使用复杂算法示例
 
 `advanced.js` 注册了以下算法：

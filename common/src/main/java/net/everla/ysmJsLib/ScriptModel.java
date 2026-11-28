@@ -28,7 +28,8 @@ public final class ScriptModel {
             var properties=entry.getValue();
             if(java.util.stream.Stream.of("physics","end","collider").filter(k->properties.has(k)&&!properties.get(k).equals(new JsonPrimitive(false))).count()>1)
                 throw new IllegalArgumentException("Physics, endpoint and collider roles are mutually exclusive: "+entry.getKey());
-            if(!Set.of("physics","end","collider","glow","item","facingCamera","cosmic","outline","frameAnimation").containsAll(entry.getValue().keySet()))throw new IllegalArgumentException("Unknown group property: "+entry.getKey());
+            if(!Set.of("physics","end","collider","glow","item","facingCamera","cosmic","outline","frameAnimation","extraCulling").containsAll(entry.getValue().keySet()))throw new IllegalArgumentException("Unknown group property: "+entry.getKey());
+            if(properties.has("extraCulling") && (!properties.get("extraCulling").isJsonPrimitive() || !properties.getAsJsonPrimitive("extraCulling").isBoolean()))throw new IllegalArgumentException("extraCulling must be true or false: "+entry.getKey());
             String name=entry.getKey(),physical=physicsName(name);
             if(net.everla.ysmPhysLib.PhysParameters.isCandidate(physical))net.everla.ysmPhysLib.PhysParameters.parse(physical,physical.startsWith("ysmTail")?net.everla.ysmPhysLib.PhysParameters.TAIL_DEFAULT:net.everla.ysmPhysLib.PhysParameters.DEFAULT);
             style(name,GroupStyle.NONE);

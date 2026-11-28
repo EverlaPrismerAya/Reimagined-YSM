@@ -13,7 +13,7 @@ public final class RenderPartition implements AutoCloseable {
     public RenderPartition(GeoModel source){this.source=source;}
     public Slices texture(int texture){return texture(texture,false);}
     public Slices texture(int texture,boolean combinePlain){return textures.computeIfAbsent(new TextureKey(texture,combinePlain),key->build(key.texture(),key.combinePlain()));}
-    public static boolean special(GeoModel.BakedBone bone,GeoModel.BakedQuad face,int texture){return bone.style.cosmic() || face.translucent(texture);}
+    public static boolean special(GeoModel.BakedBone bone,GeoModel.BakedQuad face,int texture){return bone.style.cosmic() || bone.extraCullingGroup>=0 && face.translucent(texture);}
     private Slices build(int texture,boolean combinePlain) {
         GeoModel ordinary=view(texture,0),effects=view(texture,1),outlines=view(texture,2);
         return new Slices(ordinary,effects,outlines,faces(ordinary),faces(effects),faces(outlines),ranges(texture,1,effects,combinePlain),ranges(texture,2,outlines,false));
@@ -41,25 +41,28 @@ public final class RenderPartition implements AutoCloseable {
         String[][] names=new String[35][];Arrays.setAll(names,i->new String[0]);
         GeoModel view=new GeoModel(source.bones.toArray(GeoBone[]::new),names,new boolean[3],source.getProperties(),new boolean[Math.max(1,texture+1)]);
         view.renderSource=source;view.overlayOnly=kind==2;view.scripts=source.scripts;view.ysmPhysics=source.ysmPhysics;
-        var bones=new ArrayList<GeoModel.BakedBone>();boolean translucent=false;
+        var bones=new ArrayList<GeoModel.BakedBone>();boolean translucent=false,opaque=false;
         for(int index=0;index<source.bakedBones.size();index++) {
             var original=source.bakedBones.get(index);
             var bone=new GeoModel.BakedBone();bone.name=original.name;bone.parentIdx=original.parentIdx;bone.partMask=original.partMask;
             bone.pivotX=original.pivotX;bone.pivotY=original.pivotY;bone.pivotZ=original.pivotZ;bone.rotX=original.rotX;bone.rotY=original.rotY;bone.rotZ=original.rotZ;
             bone.glow=original.glow;bone.facingCamera=original.facingCamera;bone.facingCameraSubtree=original.facingCameraSubtree;bone.frameAnimation=original.frameAnimation;bone.frameHeight=original.frameHeight;
             bone.surfaceGroup=original.surfaceGroup;bone.outlineGroup=original.outlineGroup;bone.averageColors=original.averageColors;bone.cosmicEffect=original.cosmicEffect;
+            bone.extraCullingGroup=original.extraCullingGroup;
             var style=original.style;
             bone.style=kind==0?GroupStyle.NONE:new GroupStyle(kind==1&&style.cosmic(),style.spaceColor(),style.spaceAlpha(),style.astralColor(),style.astralAlpha(),kind==2&&style.outline(),style.outlineColor(),style.outlineWidth());
             if(index>=first&&index<end)for(var originalCube:original.cubes) {
                 var cube=new GeoModel.BakedCube();cube.cullable=originalCube.cullable;cube.closedVolume=originalCube.closedVolume;cube.sourceCube=originalCube;
                 for(var face:originalCube.quads)if(kind==2?style.outline()&&style.outlineWidth()>0:(kind==1)==special(original,face,texture)) {
                     cube.quads.add(face);translucent|=face.translucent(texture);
+                    opaque|=original.style.cosmic() || face.opaque(texture);
                 }
                 if(!cube.quads.isEmpty())bone.cubes.add(cube);
             }
             bones.add(bone);
         }
         view.bakedBones=List.copyOf(bones);view.hasGroupStyles=kind!=0;
+        view.hasOpaqueSurfaces=opaque;
         view.hasFrameAnimations=bones.stream().anyMatch(b->!b.cubes.isEmpty()&&b.frameAnimation!=null);
         view.hasFacingCameraBones=bones.stream().anyMatch(b->!b.cubes.isEmpty()&&b.facingCameraSubtree);
         view.setTranslucentTexture(texture,translucent);return view;

@@ -73,13 +73,17 @@ public class YSMClientMapper {
         private final AlphaIndex[] indexes;
         private final boolean[] results;
         private final java.util.BitSet lastTranslucent=new java.util.BitSet();
+        private final java.util.BitSet lastOpaque=new java.util.BitSet();
         public java.util.BitSet lastTranslucent(){return (java.util.BitSet)lastTranslucent.clone();}
+        public java.util.BitSet lastOpaque(){return (java.util.BitSet)lastOpaque.clone();}
         private BufferedImage[] colorImages;
 
         public static final int FLAG_VISIBLE = 1;
         public static final int FLAG_HAS_HOLE = 2;
         public static final int FLAG_TRANSLUCENT = 4;
         public static final int FLAG_EMPTY = 8;
+        public static final int FLAG_OPAQUE = 16;
+        private static final int FLAG_ALL = FLAG_VISIBLE | FLAG_HAS_HOLE | FLAG_TRANSLUCENT | FLAG_EMPTY | FLAG_OPAQUE;
 
         public TranslucencyScanner(BufferedImage[] images, int expectedCount) {
             this.colorImages = images;
@@ -155,6 +159,8 @@ public class YSMClientMapper {
 
         public int scan(RawYsmModel.RawFace face) {
             lastTranslucent.clear();
+            // Unknown/missing textures retain their opaque pass.
+            lastOpaque.set(0,results.length);
             float minU = face.u[0], maxU = face.u[0];
             float minV = face.v[0], maxV = face.v[0];
             for (int i = 1; i < 4; i++) {
@@ -192,6 +198,7 @@ public class YSMClientMapper {
                 endY = Math.max(0, Math.min(endY, imgH - 1));
 
                 int flags = index.query(startX, endX, startY, endY);
+                lastOpaque.set(i,(flags & FLAG_OPAQUE)!=0);
                 hasVisible |= (flags & FLAG_VISIBLE) != 0;
                 hasHole |= (flags & FLAG_HAS_HOLE) != 0;
                 hasTranslucent |= (flags & FLAG_TRANSLUCENT) != 0;
@@ -220,6 +227,7 @@ public class YSMClientMapper {
             private final int[] holePrefix;
             private final int[] translucentPrefix;
             private final int[] emptyPrefix;
+            private final int[] opaquePrefix;
 
             private AlphaIndex(BufferedImage image) {
                 this.width = image.getWidth();
@@ -246,12 +254,14 @@ public class YSMClientMapper {
                 this.holePrefix = new int[prefixSize];
                 this.translucentPrefix = new int[prefixSize];
                 this.emptyPrefix = new int[prefixSize];
+                this.opaquePrefix = new int[prefixSize];
 
                 for (int tileY = 0; tileY < tileRows; tileY++) {
                     int visibleCount = 0;
                     int holeCount = 0;
                     int translucentCount = 0;
                     int emptyCount = 0;
+                    int opaqueCount = 0;
                     int tileRowOffset = tileY * tileColumns;
                     int prefixRowOffset = (tileY + 1) * prefixStride;
                     int previousPrefixRowOffset = tileY * prefixStride;
@@ -262,12 +272,14 @@ public class YSMClientMapper {
                         if ((flags & FLAG_HAS_HOLE) != 0) holeCount++;
                         if ((flags & FLAG_TRANSLUCENT) != 0) translucentCount++;
                         if ((flags & FLAG_EMPTY) != 0) emptyCount++;
+                        if ((flags & FLAG_OPAQUE) != 0) opaqueCount++;
 
                         int prefixIndex = prefixRowOffset + tileX + 1;
                         visiblePrefix[prefixIndex] = visiblePrefix[previousPrefixRowOffset + tileX + 1] + visibleCount;
                         holePrefix[prefixIndex] = holePrefix[previousPrefixRowOffset + tileX + 1] + holeCount;
                         translucentPrefix[prefixIndex] = translucentPrefix[previousPrefixRowOffset + tileX + 1] + translucentCount;
                         emptyPrefix[prefixIndex] = emptyPrefix[previousPrefixRowOffset + tileX + 1] + emptyCount;
+                        opaquePrefix[prefixIndex] = opaquePrefix[previousPrefixRowOffset + tileX + 1] + opaqueCount;
                     }
                 }
             }
@@ -288,16 +300,16 @@ public class YSMClientMapper {
                         fullStartY / TILE_SIZE,
                         fullEndY / TILE_SIZE
                 );
-                if (flags == FLAG_VISIBLE + FLAG_HAS_HOLE + FLAG_TRANSLUCENT + FLAG_EMPTY) return flags;
+                if (flags == FLAG_ALL) return flags;
 
                 flags = scanPixels(startX, endX, startY, fullStartY - 1, flags);
-                if (flags == FLAG_VISIBLE + FLAG_HAS_HOLE + FLAG_TRANSLUCENT + FLAG_EMPTY) return flags;
+                if (flags == FLAG_ALL) return flags;
 
                 flags = scanPixels(startX, endX, fullEndY, endY, flags);
-                if (flags == FLAG_VISIBLE + FLAG_HAS_HOLE + FLAG_TRANSLUCENT + FLAG_EMPTY) return flags;
+                if (flags == FLAG_ALL) return flags;
 
                 flags = scanPixels(startX, fullStartX - 1, fullStartY, fullEndY - 1, flags);
-                if (flags == FLAG_VISIBLE + FLAG_HAS_HOLE + FLAG_TRANSLUCENT + FLAG_EMPTY) return flags;
+                if (flags == FLAG_ALL) return flags;
 
                 return scanPixels(fullEndX, endX, fullStartY, fullEndY - 1, flags);
             }
@@ -314,6 +326,7 @@ public class YSMClientMapper {
                     flags |= FLAG_TRANSLUCENT;
                 }
                 if (prefixCount(emptyPrefix, startTileX, endTileX, startTileY, endTileY) > 0) flags |= FLAG_EMPTY;
+                if (prefixCount(opaquePrefix, startTileX, endTileX, startTileY, endTileY) > 0) flags |= FLAG_OPAQUE;
                 return flags;
             }
 
@@ -332,7 +345,7 @@ public class YSMClientMapper {
                     int rowOffset = y * width;
                     for (int x = startX; x <= endX; x++) {
                         flags |= pixelFlags[rowOffset + x];
-                        if (flags == FLAG_VISIBLE + FLAG_HAS_HOLE + FLAG_TRANSLUCENT + FLAG_EMPTY) return flags;
+                        if (flags == FLAG_ALL) return flags;
                     }
                 }
                 return flags;
@@ -340,8 +353,8 @@ public class YSMClientMapper {
 
             private static int flagsForAlpha(int alpha) {
                 if (alpha == 0) return FLAG_HAS_HOLE | FLAG_EMPTY;
-                if (alpha == 255) return FLAG_VISIBLE;
-                return FLAG_VISIBLE | FLAG_HAS_HOLE | FLAG_TRANSLUCENT;
+                if (alpha == 255) return FLAG_VISIBLE | FLAG_OPAQUE;
+                return FLAG_VISIBLE | FLAG_HAS_HOLE | FLAG_TRANSLUCENT | (alpha>=253?FLAG_OPAQUE:0);
             }
         }
     }
@@ -619,6 +632,7 @@ public class YSMClientMapper {
                     GeoModel.BakedQuad bq = new GeoModel.BakedQuad();
                     bq.isTranslucent = isTranslucent;
                     if(scanner!=null)bq.translucentTextures=scanner.lastTranslucent();
+                    if(scanner!=null)bq.opaqueTextures=scanner.lastOpaque();
                     System.arraycopy(rf.normal, 0, bq.normal, 0, 3);
                     for (int i = 0; i < 4; i++) {
                         int positionOffset = i * 3;
@@ -701,7 +715,7 @@ public class YSMClientMapper {
         mesh.hasFrameAnimations = bakedBones.stream().anyMatch(b -> b.frameAnimation != null);
         boolean[] styled = new boolean[bakedBones.size()];
         for(int i=0;i<bakedBones.size();i++) resolveGroupStyle(bakedBones,i,styled);
-        mesh.hasGroupStyles=bakedBones.stream().anyMatch(b -> b.style.cosmic() || b.style.outline());
+        mesh.hasGroupStyles=bakedBones.stream().anyMatch(b -> b.style.cosmic() || b.style.outline() || b.extraCullingGroup>=0);
         if(bakedBones.stream().anyMatch(b->b.style.cosmic()))com.elfmcys.yesstevemodel.geckolib3.geo.GroupEffectRenderer.prepareStars();
         if(scanner!=null) for(int i=0;i<bakedBones.size();i++) {
             var bone=bakedBones.get(i);
@@ -723,6 +737,7 @@ public class YSMClientMapper {
             resolveGroupStyle(bones,bone.parentIdx,done);
             var p=bones.get(bone.parentIdx);parent=p.style;
             bone.outlineGroup=p.outlineGroup;
+            bone.extraCullingGroup=p.extraCullingGroup;
             if(parent.cosmic() || parent.outline()) bone.surfaceGroup=p.surfaceGroup;
         }
         bone.style=parent;
@@ -730,6 +745,7 @@ public class YSMClientMapper {
         if(scripts!=null) {
             bone.style=scripts.style(bone.name,bone.style);
             bone.cosmicEffect=scripts.effect(bone.name,bone.parentIdx<0?"":bones.get(bone.parentIdx).cosmicEffect);
+            if(scripts.group(bone.name).has("extraCulling"))bone.extraCullingGroup=scripts.flag(bone.name,"extraCulling")?i:-1;
         }
         if(scripts!=null && scripts.group(bone.name).has("outline") && bone.style!=parent) bone.outlineGroup=i;
         if(bone.style!=parent) bone.surfaceGroup=i;

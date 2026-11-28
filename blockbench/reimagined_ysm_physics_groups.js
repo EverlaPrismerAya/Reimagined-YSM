@@ -17821,7 +17821,7 @@ CodeMirror.defineMIME("application/typescript", { name: "javascript", typescript
     const comparison = new RegExp(`^(?:v|variable|rysmjs)\\.[a-z_][a-z_0-9]*(?:\\.[a-z_][a-z_0-9]*)*\\s*(?:>=|<=|!=|=|>|<)\\s*(${number})$`, 'i');
 
     const float = value => decimal.test(String(value)) && Number.isFinite(Math.fround(Number(value)));
-    const effectKeys = ['physics','end','collider','facingCamera','glow','item','cosmic','outline','frameAnimation'];
+    const effectKeys = ['physics','end','collider','facingCamera','glow','item','cosmic','outline','frameAnimation','extraCulling'];
     const clone = value => JSON.parse(JSON.stringify(value));
     const props = group => group?.rysm_properties || {};
     const isPhysics = group => !!props(group).physics;
@@ -17854,7 +17854,7 @@ CodeMirror.defineMIME("application/typescript", { name: "javascript", typescript
         for(const [key,value] of Object.entries(properties)) {
             if(!effectKeys.includes(key))throw new Error('未知组效果：'+key);
             if(typeof value!=='boolean' && (!value || typeof value!=='object' || Array.isArray(value)))throw new Error(key+' 必须为布尔值或对象');
-            if(['end','collider','facingCamera','glow','item'].includes(key) && typeof value!=='boolean')throw new Error(key+' 必须为布尔值');
+            if(['end','collider','facingCamera','glow','item','extraCulling'].includes(key) && typeof value!=='boolean')throw new Error(key+' 必须为布尔值');
         }
         if(['physics','end','collider'].filter(key=>properties[key]).length>1)throw new Error('物理骨、末端和碰撞体角色互斥');
         const p=properties.physics;
@@ -18042,7 +18042,7 @@ CodeMirror.defineMIME("application/typescript", { name: "javascript", typescript
     function editScriptProperties(group=Group.first_selected) {
         if(!group||group.locked||!group.export)throw new Error('请选择未锁定、可导出的组');
         const project=Project,p=clone(props(group)),host=document.createElement('div'),status=document.createElement('p'),forms={};
-        const labels={physics:'物理骨',cosmic:'星空效果',outline:'描边',frameAnimation:'帧动画',end:'物理末端',collider:'身体碰撞体',facingCamera:'面向镜头',glow:'发光',item:'单面厚度'};
+        const labels={physics:'物理骨',cosmic:'星空效果',outline:'描边',frameAnimation:'帧动画',end:'物理末端',collider:'身体碰撞体',facingCamera:'面向镜头',glow:'发光',item:'单面厚度',extraCulling:'半透明额外剔除'};
         for(const key of effectKeys) {
             const section=document.createElement('fieldset'),state=choice(section,labels[key],{inherit:'未声明 / 继承',enable:'启用',disable:'禁用'},Object.hasOwn(p,key)?p[key]===false?'disable':'enable':'inherit');
             const values=document.createElement('div');section.append(values);host.append(section);
@@ -18971,6 +18971,7 @@ CodeMirror.defineMIME("application/typescript", { name: "javascript", typescript
         ...['end','collider','facingCamera','glow','item'].map(key => [key+'()', '组效果；false 关闭']),
         ["cosmic({effect:'crosses', sc:'3388FF', sa:25})", '星空效果、RGB、混色比例'],
         ["outline({color:'auto', width:2})", '描边颜色、宽度 0–64'],
+        ['extraCulling(true)', '启用组内半透明额外剔除；false 关闭继承'],
         ['frameAnimation({count:2, tick:6})', '按 tick 切换 UV 帧'],
         ["frameAnimation({count:2, macro:'rysmjs.frame', macroRepeat:false})", '宏帧动画'],
         ["register('value', game => game.entity.health, {fallback:0, sync:false})", 'Molang 注册'],
@@ -19124,6 +19125,7 @@ CodeMirror.defineMIME("application/typescript", { name: "javascript", typescript
     const signatures={model:'Rysm.model(eventName, callback) · 事件：'+modelEvents.join(', '),modify:'event.modify(groupName, properties?) → 组效果链',
         physics:'physics({kind, r, g / gw, s, a, c, air, bc, enable, disable}) · kind: "tail" 使用尾骨默认值',
         cosmic:'cosmic({effect, sc, sa, ac, aa}) · RGB 六位无 #，混色 0–100',outline:'outline({color, width}) · color: RGB / auto；width: 0–64',
+        extraCulling:'extraCulling(true / false) · 组内半透明额外剔除，子组继承，false 关闭',
         frameAnimation:'frameAnimation({count, tick}) 或 {count, macro, macroRepeat} · 帧编号从 1 开始',register:'molang: register(name, callback, {fallback:0, sync:false})；cosmic: register(name, {textures:[...]})',
         group:'game.group(name) → move / rotate / scale；pose 为 20 TPS，可选 {interpolate:true}',rotate:'rotate(x, y, z) · 度数增量',move:'move(x, y, z) · 模型像素偏移',scale:'scale(x, y, z) · 倍率',
         molang:'game.molang(expression) · 只读 Molang 查询',attribute:'game.entity.attribute(id, fallback=0) · 属性当前值',attributeBase:'game.entity.attributeBase(id, fallback=0) · 属性基础值'};

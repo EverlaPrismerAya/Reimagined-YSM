@@ -68,6 +68,7 @@ Rysm.model('group_modifier', event => {
 | `.item()` | 为单面贴图生成厚度 | `.item()` |
 | `.cosmic({...})` | 添加星空效果 | `.cosmic({sc: '3388FF', sa: 25})` |
 | `.outline({...})` | 添加描边 | `.outline({color: 'auto', width: 2})` |
+| `.extraCulling(true/false)` | 开关组内半透明额外剔除 | `.extraCulling(true)` |
 | `.frameAnimation({...})` | 切换 UV 动画帧 | `.frameAnimation({count: 2, tick: 6})` |
 
 ### 星空与描边

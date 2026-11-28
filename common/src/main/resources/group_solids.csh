@@ -18,13 +18,19 @@ void main() {
             vec3 p=(b.transform*vec4(mix(s.lo.xyz,s.hi.xyz,vec3(i&1,(i>>1)&1,(i>>2)&1)),1)).xyz;
             lo=min(lo,p);hi=max(hi,p);
         }
-        for(int i=0;i<6;i++) {
-            vec3 n=mat3(b.normal)*s.planes[i].xyz;
-            float d=s.planes[i].w+dot(n,b.transform[3].xyz);
-            float lengthN=length(n);s.planes[i]=lengthN>1e-15?vec4(n,d)/lengthN:vec4(0);
+        bool valid=abs(determinant(mat3(b.transform)))>=1e-15;
+        if(valid && s.meta.z!=0) {
+            // Lighting normals can omit PoseStack's uniform scale. Volumes need
+            // the inverse transpose of the actual position transform instead.
+            mat3 planeNormal=transpose(inverse(mat3(b.transform)));
+            for(int i=0;i<6;i++) {
+                vec3 n=planeNormal*s.planes[i].xyz;
+                float d=s.planes[i].w+dot(n,b.transform[3].xyz);
+                float lengthN=length(n);s.planes[i]=lengthN>1e-15?vec4(n,d)/lengthN:vec4(0);
+            }
         }
         s.lo=vec4(lo,s.lo.w);s.hi=vec4(hi,0);
-        if(b.flags.y!=0 || abs(determinant(mat3(b.transform)))<1e-15 || (part!=0 && s.meta.w!=part && s.meta.w!=3))s.meta.z=0;
+        if(b.flags.y!=0 || !valid || (part!=0 && s.meta.w!=part && s.meta.w!=3))s.meta.z=0;
         solids[id]=s;return;
     }
     BvhNode node=tree[id];if(node.info.x!=refitDepth)return;

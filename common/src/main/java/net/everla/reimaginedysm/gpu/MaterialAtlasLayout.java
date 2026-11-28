@@ -13,6 +13,11 @@ public final class MaterialAtlasLayout implements AutoCloseable {
     private final int buffer, texture;
 
     public MaterialAtlasLayout(float[] uvs,int width,int height,int limit) {
+        this(uvs,width,height,limit,0);
+    }
+
+    /** Spatial masks need samples between skin texels, including single-colour UVs. */
+    public MaterialAtlasLayout(float[] uvs,int width,int height,int limit,int minimumSamples) {
         if(width<1 || height<1 || uvs.length==0 || uvs.length%6!=0)throw new IllegalArgumentException("Invalid material texture or triangle UVs");
         int triangles=uvs.length/6;
         int[] widths=new int[triangles],heights=new int[triangles];
@@ -27,10 +32,13 @@ public final class MaterialAtlasLayout implements AutoCloseable {
             int loU=(int)Math.floor(minU+1e-4f),loV=(int)Math.floor(minV+1e-4f);
             int w=Math.max(3,(int)Math.ceil(maxU-1e-4f)-loU+2);
             int h=Math.max(3,(int)Math.ceil(maxV-1e-4f)-loV+2);
+            int scaleU=Math.max(1,(minimumSamples+w-3)/(w-2));
+            int scaleV=Math.max(1,(minimumSamples+h-3)/(h-2));
             float det=(uvs[i+2]-uvs[i])*(uvs[i+5]-uvs[i+1])-(uvs[i+4]-uvs[i])*(uvs[i+3]-uvs[i+1]);
             boolean degenerate=Math.abs(det*(double)width*height)<1e-6;
-            source[t*4]=degenerate?-w:width;source[t*4+1]=degenerate?h:height;
-            source[t*4+2]=degenerate?0:-loU;source[t*4+3]=degenerate?0:-loV;
+            w=(w-2)*scaleU+2;h=(h-2)*scaleV+2;
+            source[t*4]=degenerate?-w:width*scaleU;source[t*4+1]=degenerate?h:height*scaleV;
+            source[t*4+2]=degenerate?0:-loU*scaleU;source[t*4+3]=degenerate?0:-loV*scaleV;
             widths[t]=w;heights[t]=h;area+=(long)w*h*3;largest=Math.max(largest,Math.max(w,h));
         }
         Integer[] order=new Integer[triangles*3];Arrays.setAll(order,i->i);

@@ -106,7 +106,7 @@ public class NativeModelRenderer {
         boolean isPreview = isPreview();
 
         if(model.renderSource==null && textureLocation!=null && isDirectBuffer(buffer)
-                && model.bakedBones!=null && (model.hasGroupStyles || model.isTranslucentTexture(textureIndex))) {
+                && model.bakedBones!=null && model.hasGroupStyles) {
             try(var scope=GroupEffectRenderer.coordinate()) {
             var slices=model.renderPartition().texture(textureIndex,!OculusCompat.isShaderPackInUse()
                     && NativeLibLoader.isLoaded() && GpuCapability.isAvailable());
@@ -114,7 +114,7 @@ public class NativeModelRenderer {
             for(var range:slices.effectsInOrder())prepared.put(range,GroupEffectRenderer.prepare(range,boneParams,textureLocation));
             for(var range:slices.outlinesInOrder())prepared.put(range,GroupEffectRenderer.prepare(range,boneParams,textureLocation));
             if(slices.ordinaryFaces()>0)renderMeshCurrent(buffer,pose,slices.ordinary(),boneParams,stateBuffer,textureIndex,renderPartMask,packedLight,packedOverlay,red,green,blue,alpha,textureLocation);
-            for(var range:slices.effectsInOrder())if(prepared.get(range))GroupEffectRenderer.renderPass(pose,range,boneParams,stateBuffer,textureIndex,renderPartMask,packedLight,packedOverlay,red,green,blue,alpha,textureLocation,isPreview,1);
+            for(var range:slices.effectsInOrder())if(prepared.get(range) && range.hasOpaqueSurfaces)GroupEffectRenderer.renderPass(pose,range,boneParams,stateBuffer,textureIndex,renderPartMask,packedLight,packedOverlay,red,green,blue,alpha,textureLocation,isPreview,1);
             for(var range:slices.outlinesInOrder())if(prepared.get(range))GroupEffectRenderer.renderPass(pose,range,boneParams,stateBuffer,textureIndex,renderPartMask,packedLight,packedOverlay,red,green,blue,alpha,textureLocation,isPreview,0);
             if(model.isTranslucentTexture(textureIndex))for(var range:slices.effectsInOrder())if(prepared.get(range))GroupEffectRenderer.renderPass(pose,range,boneParams,stateBuffer,textureIndex,renderPartMask,packedLight,packedOverlay,red,green,blue,alpha,textureLocation,isPreview,2);
             for(var range:slices.effectsInOrder())if(!prepared.get(range))renderModel(buffer,pose,projectionModelViewMatrix,OptiFineDetector.isOptifinePresent(),range,boneParams,stateBuffer,textureIndex,renderPartMask,packedLight,packedOverlay,red,green,blue,alpha,isPreview);
@@ -125,7 +125,7 @@ public class NativeModelRenderer {
         }
 
         if (textureLocation != null && isDirectBuffer(buffer)
-                && (model.hasGroupStyles || model.isTranslucentTexture(textureIndex))) {
+                && model.hasGroupStyles) {
             if (GroupEffectRenderer.render(pose, model,
                     boneParams, stateBuffer,
                     textureIndex, renderPartMask, packedLight, packedOverlay, red, green, blue, alpha,

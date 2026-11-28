@@ -44,6 +44,8 @@ public final class GroupEffectRenderer {
 
     private static int coordinatedDepth;
     private static final Set<GeoModel> cpuRanges=Collections.newSetFromMap(new WeakHashMap<>());
+    private record PreparedEffects(long mesh,ResourceLocation texture,boolean shaders) {}
+    private static final Map<GeoModel,PreparedEffects> preparedEffects=new WeakHashMap<>();
     /** External entry points protect state; nested phases share the coordinator's snapshot. */
     public static final class Scope implements AutoCloseable {
         private final DrawState draw;
@@ -74,6 +76,10 @@ public final class GroupEffectRenderer {
     }
     /** Prepare allocation/compilation before any base surface is submitted. Failures belong to this slice. */
     public static boolean prepare(GeoModel model,float[] params,ResourceLocation texture) {
+        var ready=preparedEffects.get(model);
+        boolean shaders=net.everla.reimaginedysm.compat.oculus.OculusCompat.isShaderPackInUse();
+        if(ready!=null && ready.mesh()!=0 && ready.mesh()==model.gpuMeshHandle
+                && ready.texture().equals(texture) && ready.shaders()==shaders)return true;
         if(model.bakedBones!=null&&!hasVisibleGeometry(model,params,0))return true;
         if(model.bakedBones==null||!compile())return false;
         if(!GpuCapability.isAvailable()||!net.everla.reimaginedysm.core.NativeLibLoader.isLoaded()||cpuRanges.contains(model))return true;
@@ -83,7 +89,7 @@ public final class GroupEffectRenderer {
             debugGl("before gpuPrograms");gpuPrograms();debugGl("gpuPrograms");
             // Dynamic same-group volumes require camera-aware CPU transforms, only for this range.
             if(requiresDynamicClipping(model)){cpuRanges.add(model);return true;}
-            if(model.overlayOnly){if(dynamicMask==0)dynamicMask=program("/group_mask.fsh");ensureSilhouetteResources();if(model.renderSource!=null){var full=GpuRenderPath.getOrBuildMesh(model.renderSource);if(full.groups==null)full.groups=new GroupGpuMesh(model.renderSource);}}
+            if(model.overlayOnly){if(dynamicMask==0)dynamicMask=program("/group_mask.fsh");ensureSilhouetteResources();}
             for(var bone:model.bakedBones)if(!bone.cubes.isEmpty()&&bone.style.cosmic()){bind(skinCosmic);cosmicUniforms(skinCosmic,bone.style,false,0,model,bone.cosmicEffect);}
             GpuMesh mesh=GpuRenderPath.getOrBuildMesh(model);if(mesh==null)return true;
             if(mesh.groups==null)mesh.groups=new GroupGpuMesh(model);
@@ -95,6 +101,7 @@ public final class GroupEffectRenderer {
             if(mesh.groups.vertices>0 && net.everla.reimaginedysm.compat.oculus.OculusCompat.isShaderPackInUse()) {
                 int[] size=sourceSize(texture);ensureMaterialResources(mesh.groups.atlasLayout(size[0],size[1]).size);instance.ensureGroupBuffers(mesh.groups);
             }
+            preparedEffects.put(model,new PreparedEffects(model.gpuMeshHandle,texture,shaders));
             return true;
         }catch(Exception|LinkageError|OutOfMemoryError failure){while(GL11.glGetError()!=GL11.GL_NO_ERROR){}cpuRanges.add(model);YesSteveModel.LOGGER.warn("GPU effect range preparation failed; using its CPU surface path",failure);return true;}
     }
@@ -103,8 +110,8 @@ public final class GroupEffectRenderer {
         GeoModel source=model.renderSource==null?model:model.renderSource;
         Set<Integer> groups=new HashSet<>();
         for(var bone:model.bakedBones)for(var cube:bone.cubes)for(var face:cube.quads)
-            if(face.translucentTextures==null?face.isTranslucent:!face.translucentTextures.isEmpty())groups.add(bone.surfaceGroup);
-        for(var bone:source.bakedBones)if(bone.dynamicGeometry()&&!bone.cubes.isEmpty()&&groups.contains(bone.surfaceGroup))return true;
+            if(bone.extraCullingGroup>=0 && (face.translucentTextures==null?face.isTranslucent:!face.translucentTextures.isEmpty()))groups.add(bone.extraCullingGroup);
+        for(var bone:source.bakedBones)if(bone.dynamicGeometry()&&!bone.cubes.isEmpty()&&groups.contains(bone.extraCullingGroup))return true;
         return false;
     }
 
@@ -156,7 +163,7 @@ public final class GroupEffectRenderer {
             GL20.glBindAttribLocation(p,3,"Normal");
             GL30.glBindFragDataLocation(p,0,"fragColor");
         },ShaderUtil.compileShaderFromResource(GL20.GL_VERTEX_SHADER,"/group_effect.vsh"),
-                ShaderUtil.compileShaderFromResource(GL20.GL_FRAGMENT_SHADER,fragment));
+                ShaderUtil.compileShader(GL20.GL_FRAGMENT_SHADER,outlineFragment(fragment),fragment));
     }
 
     public static boolean render(PoseStack.Pose pose,GeoModel model,float[] params,float[] state,
@@ -182,11 +189,11 @@ public final class GroupEffectRenderer {
         GeoModel blockers=model.renderSource==null?model:model.renderSource;
         Set<GeoModel.BakedQuad> selected=Collections.newSetFromMap(new IdentityHashMap<>());
         Set<Integer> groups=new HashSet<>();
-        for(var bone:model.bakedBones)if(!dynamicOnly || bone.dynamicGeometry())for(var cube:bone.cubes)for(var face:cube.quads){selected.add(face);groups.add(bone.surfaceGroup);}
+        for(var bone:model.bakedBones)if(!dynamicOnly || bone.dynamicGeometry())for(var cube:bone.cubes)for(var face:cube.quads){selected.add(face);if(!model.overlayOnly && bone.extraCullingGroup>=0)groups.add(bone.extraCullingGroup);}
         var transforms=new Matrix4f[model.bakedBones.size()];
         var visible=new boolean[transforms.length];
         boolean[] needed=new boolean[transforms.length];
-        for(int i=0;i<needed.length;i++)needed[i]=groups.contains(blockers.bakedBones.get(i).surfaceGroup) && !blockers.bakedBones.get(i).cubes.isEmpty() && (part==0||blockers.bakedBones.get(i).partMask==part||blockers.bakedBones.get(i).partMask==3);
+        for(int i=0;i<needed.length;i++)needed[i]=(!model.bakedBones.get(i).cubes.isEmpty() || groups.contains(blockers.bakedBones.get(i).extraCullingGroup)) && !blockers.bakedBones.get(i).cubes.isEmpty() && (part==0||blockers.bakedBones.get(i).partMask==part||blockers.bakedBones.get(i).partMask==3);
         var gpuTransforms=new Matrix4f[transforms.length];var gpuVisible=new boolean[transforms.length];var gpuNeeded=needed.clone();
         for(int i=0;i<gpuNeeded.length;i++)gpuNeeded[i]&=!blockers.bakedBones.get(i).facingCameraSubtree;
         boolean gpuPose=!preview && net.everla.ysmPhysLib.GpuPhysics.readRenderMatrices(params,pose.pose(),light,gpuTransforms,gpuVisible,gpuNeeded);
@@ -207,14 +214,15 @@ public final class GroupEffectRenderer {
             Matrix3f normal=matrix.normal(new Matrix3f());
             float frameV=NativeModelRenderer.frameOffset(bone);
             for(var cube:bone.cubes) {
-                var shape=shape(cube);boolean emits=cube.quads.stream().anyMatch(selected::contains);
-                if(!emits&&shape.planes().isEmpty())continue;
+                var shape=!model.overlayOnly && bone.extraCullingGroup>=0?shape(cube):null;boolean emits=cube.quads.stream().anyMatch(selected::contains);
+                if(!emits&&(shape==null || shape.planes().isEmpty()))continue;
                 var faces=new ArrayList<Face>();
                 if(emits)for(var q:cube.quads)if(selected.contains(q)) {
                     var poly=new ArrayList<float[]>();Vector3f n=new Vector3f(q.normal).mul(normal).normalize();
                     for(int v=0;v<4;v++){Vector4f p=new Vector4f(q.positions[v*3],q.positions[v*3+1],q.positions[v*3+2],1).mul(matrix);poly.add(new float[]{p.x,p.y,p.z,q.uvs[v*2],q.uvs[v*2+1]+frameV,n.x,n.y,n.z});}
                     faces.add(new Face(q,poly));
                 }
+                if(shape==null){solids.add(new Solid(i,cube,faces,List.of(),new float[0]));continue;}
                 // Read-only blockers transform six planes and a bound, never generate material/triangle vertices.
                 float[] bounds={Float.POSITIVE_INFINITY,Float.POSITIVE_INFINITY,Float.POSITIVE_INFINITY,Float.NEGATIVE_INFINITY,Float.NEGATIVE_INFINITY,Float.NEGATIVE_INFINITY};
                 for(int corner=0;corner<8;corner++){var p=matrix.transformPosition(new Vector3f(shape.bounds()[(corner&1)==0?0:3],shape.bounds()[(corner&2)==0?1:4],shape.bounds()[(corner&4)==0?2:5]));for(int axis=0;axis<3;axis++){bounds[axis]=Math.min(bounds[axis],p.get(axis));bounds[axis+3]=Math.max(bounds[axis+3],p.get(axis));}}
@@ -232,9 +240,9 @@ public final class GroupEffectRenderer {
                 if(!selected.contains(face.quad))continue;
                 if(solid.source.cullable && !frontFacing(face.polygon)) continue;
                 List<List<float[]>> pieces=new ArrayList<>();pieces.add(face.polygon);
-                if(face.quad.translucent(textureIndex)) for(int t=0;t<solids.size() && !pieces.isEmpty();t++) {
+                if(!model.overlayOnly && blockers.bakedBones.get(solid.bone).extraCullingGroup>=0 && face.quad.translucent(textureIndex)) for(int t=0;t<solids.size() && !pieces.isEmpty();t++) {
                     var other=solids.get(t);
-                    if(s==t || other.planes.isEmpty() || model.bakedBones.get(other.bone).surfaceGroup!=model.bakedBones.get(solid.bone).surfaceGroup
+                    if(s==t || other.planes.isEmpty() || blockers.bakedBones.get(other.bone).extraCullingGroup!=blockers.bakedBones.get(solid.bone).extraCullingGroup
                             || !overlap(solid.bounds,other.bounds)) continue;
                     // Keep one copy of coincident exterior faces; remove shared interior faces.
                     var planes=new ArrayList<SurfaceUnion.Plane>();
@@ -252,7 +260,7 @@ public final class GroupEffectRenderer {
                     vertices.add(poly.get(0));vertices.add(poly.get(j));vertices.add(poly.get(j+1));
                 }
             }
-            if(!vertices.isEmpty()) batches.add(new Batch(solid.bone,vertices));
+            if(!vertices.isEmpty()) appendBatch(model,batches,solid.bone,vertices);
         }
         int first=0;
         for(int i=0;i<batches.size();i++) {
@@ -260,8 +268,18 @@ public final class GroupEffectRenderer {
             batches.set(i,new Batch(batch.bone,batch.triangles,first));
             first+=batch.triangles.size();
         }
-        draw(model,batches,textureIndex,light,overlay,r,g,b,alpha,texture,preview);
+        draw(model,batches,textureIndex,light,overlay,r,g,b,alpha,texture,preview,dynamicOnly);
         return true;
+    }
+    private static void appendBatch(GeoModel model,List<Batch> batches,int bone,List<float[]> vertices) {
+        if(!batches.isEmpty()) {
+            var previous=batches.get(batches.size()-1);
+            var a=model.bakedBones.get(previous.bone);var b=model.bakedBones.get(bone);
+            if(a.style.equals(b.style) && a.glow==b.glow && a.outlineGroup==b.outlineGroup && a.cosmicEffect.equals(b.cosmicEffect)) {
+                previous.triangles.addAll(vertices);return;
+            }
+        }
+        batches.add(new Batch(bone,vertices));
     }
     private static boolean overlap(float[] a,float[] b) {
         for(int i=0;i<3;i++) if(a[i]>b[i+3]+1e-6f || b[i]>a[i+3]+1e-6f) return false;
@@ -287,7 +305,6 @@ public final class GroupEffectRenderer {
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);GlStateManager._bindTexture(mc.getTextureManager().getTexture(texture).getId());
         if(!net.everla.reimaginedysm.compat.oculus.OculusCompat.isRenderingShadowPass() && model.overlayOnly) {
             GroupGpuMesh silhouette=mesh.groups;
-            if(model.renderSource!=null){var full=GpuRenderPath.getOrBuildMesh(model.renderSource);if(full.groups==null)full.groups=new GroupGpuMesh(model.renderSource);silhouette=full.groups;}
             GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,1,silhouette.vbo);
             prepareGpuSilhouette(model,silhouette,part,pose,params,state,preview,light);
             GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,1,mesh.groups.vbo);
@@ -318,13 +335,17 @@ public final class GroupEffectRenderer {
         return true;
     }
 
+    private static String outlineFragment(String fragment) throws java.io.IOException {
+        String source=ShaderUtil.loadResource(fragment);
+        return fragment.equals("/group_surface.fsh") || fragment.equals("/group_material.fsh")?source.replace("void main()",ShaderUtil.loadResource("/group_outline.glsl")+"\nvoid main()"):source;
+    }
     static String gpuFragment(String fragment) throws java.io.IOException {
-        String source=ShaderUtil.loadResource(fragment).replace("in vec3 position;", "").replace("in vec3 normal;", "");
+        String source=outlineFragment(fragment).replace("in vec3 position;", "").replace("in vec3 normal;", "");
         source=source.replace("#version 150", "#version 430 core\n"+ShaderUtil.loadResource("/group_clip.glsl"));
         source=source.replace("if(tex.a<0.1) discard;", "if(tex.a<0.1) discard; if(tex.a<0.99 && rysmInterior()) discard;");
         source=source.replace("if(mask.a<0.1) discard;", "if(mask.a<0.1) discard; if(mask.a<0.99 && rysmInterior()) discard;");
-        if(fragment.equals("/group_surface.fsh"))source=source.replace("vec3 n=normalize(normal);", "if(mode==1 && rysmOutlineMasked()) discard; if(mode==2){fragColor=vec4(1);return;} vec3 n=normalize(normal);");
-        if(fragment.equals("/group_material.fsh"))source=source.replace("fragColor=maskOnly?", "if(maskOnly && rysmOutlineMasked()){fragColor=vec4(0);return;} fragColor=maskOnly?");
+
+
         return source;
     }
     private static int skinProgram(String fragment) {
@@ -335,8 +356,8 @@ public final class GroupEffectRenderer {
     }
     private static int atlasVertex(String resource) throws java.io.IOException {
         String source=ShaderUtil.loadResource(resource);
-        if(resource.equals("/group_material.vsh")) source=source.replace("void main()", "flat out uint surfaceCube;\nvoid main()").replace("position=Position;", "surfaceCube=0u;position=Position;");
-        for(String name:new String[]{"position","uv","vertexColor","normal","surfaceCube"})
+        if(resource.equals("/group_material.vsh")) source=source.replace("void main()", "flat out uint surfaceCube;\nflat out uint cullable;\nvoid main()").replace("position=Position;", "surfaceCube=0u;cullable=0u;position=Position;");
+        for(String name:new String[]{"position","uv","vertexColor","normal","surfaceCube","cullable"})
             source=source.replaceAll("\\b"+name+"\\b","atlas_"+name);
         return ShaderUtil.compileShader(GL20.GL_VERTEX_SHADER,source,resource);
     }
@@ -356,10 +377,14 @@ public final class GroupEffectRenderer {
         long version=GpuPose.version(bones);
         if(instance.surfaceBoneBuffer==bones&&instance.surfaceVersion==version&&instance.surfacePart==part)return;
         uniform(solidsCompute,"stage",0);dispatchCompute((mesh.solidCount+63)/64,1,1);GL43.glMemoryBarrier(GL43.GL_SHADER_STORAGE_BARRIER_BIT);
-        uniform(solidsCompute,"nodeCount",mesh.bvh.size());uniform(solidsCompute,"stage",1);
-        for(int depth=mesh.bvh.depth;depth>=0;depth--) {
-            uniform(solidsCompute,"refitDepth",depth);dispatchCompute((mesh.bvh.size()+63)/64,1,1);
-            GL43.glMemoryBarrier(GL43.GL_SHADER_STORAGE_BARRIER_BIT);
+        net.everla.reimaginedysm.gpu.RenderMetrics.add("surfaceDispatches",1);
+        if(mesh.solidCount>8) {
+            uniform(solidsCompute,"nodeCount",mesh.bvh.size());uniform(solidsCompute,"stage",1);
+            for(int depth=mesh.bvh.depth;depth>=0;depth--) {
+                uniform(solidsCompute,"refitDepth",depth);dispatchCompute((mesh.bvh.size()+63)/64,1,1);
+                net.everla.reimaginedysm.gpu.RenderMetrics.add("surfaceDispatches",1);
+                GL43.glMemoryBarrier(GL43.GL_SHADER_STORAGE_BARRIER_BIT);
+            }
         }
 
         instance.surfaceBoneBuffer=bones;instance.surfaceVersion=version;instance.surfacePart=part;
@@ -394,15 +419,37 @@ public final class GroupEffectRenderer {
         GL30.glClearBufferfv(GL11.GL_COLOR,0,new float[]{0,0,0,0});
         bind(skinSurface);gpuSurfaceUniforms(skinSurface,mesh);uniform(skinSurface,"materialPass",0);uniform(skinSurface,"mode",2);uniform(skinSurface,"alphaMode",0);uniform(skinSurface,"surfaceClipping",0);
         GL20.glUniform4f(location(skinSurface,"color"),1,1,1,1);GL30.glBindVertexArray(mesh.vao);
-        for(var range:mesh.ranges){var bone=model.bakedBones.get(range.bone());if(part==0 || bone.partMask==part || bone.partMask==3)drawArrays(GL11.GL_TRIANGLES,range.first(),range.count());}
+        if(part==0)drawArrays(GL11.GL_TRIANGLES,0,mesh.vertices);
+        else for(var range:mesh.ranges){var bone=model.bakedBones.get(range.bone());if(bone.partMask==part || bone.partMask==3)drawArrays(GL11.GL_TRIANGLES,range.first(),range.count());}
         drawDynamicSilhouette(model,part,pose,params,state,preview,light);
         if(scissor)GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,framebuffer);GL11.glViewport(silhouetteViewport[0],silhouetteViewport[1],silhouetteWidth,silhouetteHeight);
     }
     private static int dynamicMask;
+    /** CPU fallback needs the same union mask as the resident mesh path. */
+    private static void prepareCpuSilhouette(GeoModel model,List<Batch> batches,ResourceLocation texture) {
+        if(!model.overlayOnly)return;
+        int framebuffer=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        boolean scissor=GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+        ensureSilhouetteResources();
+        GL11.glViewport(0,0,silhouetteWidth,silhouetteHeight);GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        RenderSystem.disableDepthTest();RenderSystem.disableBlend();RenderSystem.disableCull();RenderSystem.colorMask(true,true,true,true);
+        GL30.glClearBufferfv(GL11.GL_COLOR,0,new float[]{0,0,0,0});
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);GlStateManager._bindTexture(Minecraft.getInstance().getTextureManager().getTexture(texture).getId());
+        if(dynamicMask==0)try{dynamicMask=program("/group_mask.fsh");}catch(Exception e){throw new IllegalStateException("Cannot prepare group silhouette",e);}
+        GL30.glBindVertexArray(vao);GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER,vbo);
+        for(int i=0;i<4;i++)GL20.glEnableVertexAttribArray(i);
+        GL20.glVertexAttribPointer(0,3,GL11.GL_FLOAT,false,48,0);GL20.glVertexAttribPointer(1,2,GL11.GL_FLOAT,false,48,12);
+        GL20.glVertexAttribPointer(2,4,GL11.GL_FLOAT,false,48,20);GL20.glVertexAttribPointer(3,3,GL11.GL_FLOAT,false,48,36);
+        upload(batches,1,1,1,1);bind(dynamicMask);
+        drawArrays(GL11.GL_TRIANGLES,0,batches.stream().mapToInt(batch->batch.triangles.size()).sum());
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,framebuffer);
+        GL11.glViewport(silhouetteViewport[0],silhouetteViewport[1],silhouetteWidth,silhouetteHeight);
+        if(scissor)GL11.glEnable(GL11.GL_SCISSOR_TEST);
+    }
     /** Only dynamic subtrees supplement the resident silhouette; no material baking. */
     private static void drawDynamicSilhouette(GeoModel view,int part,PoseStack.Pose pose,float[] params,float[] state,boolean preview,int light) {
-        GeoModel source=view.renderSource==null?view:view.renderSource;
+        GeoModel source=view;
         if(source.bakedBones.stream().noneMatch(b->b.dynamicGeometry()&&!b.cubes.isEmpty()))return;
         if(dynamicMask==0)try{dynamicMask=program("/group_mask.fsh");}catch(Exception e){throw new IllegalStateException("Cannot prepare dynamic silhouette",e);}
         var transforms=new Matrix4f[source.bakedBones.size()];var visible=new boolean[transforms.length];
@@ -451,8 +498,9 @@ public final class GroupEffectRenderer {
         RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
         int[] viewport=new int[4];GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
         for(int pass=1;pass<=2;pass++) {
+            if(model.overlayOnly && pass==2)continue;
             if(phase==1 && pass==2 || phase==2 && pass==1 || pass==2 && !model.isTranslucentTexture(textureIndex)) continue;
-            outlineDepth(pass==1);uniform(skinSurface,"alphaMode",pass);
+            outlineDepth(!model.overlayOnly && pass==1);uniform(skinSurface,"alphaMode",model.overlayOnly?0:pass);
             for(var range:mesh.ranges) {
                 var bone=model.bakedBones.get(range.bone());
                 if((part!=0 && bone.partMask!=part && bone.partMask!=3) || !bone.style.outline() || bone.style.outlineWidth()==0) continue;
@@ -526,7 +574,7 @@ public final class GroupEffectRenderer {
                     Matrix4f shifted=new Matrix4f(RenderSystem.getProjectionMatrix()).invert().mul(projected);
                     GlStateManager._glUseProgram(entityCompute);GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,0,mesh.vbo);GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,1,instance.groupVbo());GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,2,bones);uniform(entityCompute,"sourceFirst",range.first());uniform(entityCompute,"outlineFirst",range.first());uniform(entityCompute,"outlineCount",range.count());
                     GL20.glUniformMatrix4fv(location(entityCompute,"outlineTransform"),false,shifted.get(new float[16]));dispatchGroupEntity(range.count());
-                    gpuEntityRange(instance,mesh.vertices,range,2,texture,false,true,((color>>16)&255)/255f,((color>>8)&255)/255f,(color&255)/255f,alpha);
+                    gpuEntityRange(instance,mesh.vertices,range,2,texture,false,!model.overlayOnly,((color>>16)&255)/255f,((color>>8)&255)/255f,(color&255)/255f,alpha);
                 }
             }
         }
@@ -585,8 +633,9 @@ public final class GroupEffectRenderer {
     }
 
     private static void draw(GeoModel model,List<Batch> batches,int textureIndex,int light,int overlay,
-                             float r,float g,float b,float alpha,ResourceLocation texture,boolean preview) {
+                             float r,float g,float b,float alpha,ResourceLocation texture,boolean preview,boolean dynamicOnly) {
         try(var saved=coordinate()) {
+            if(!dynamicOnly)prepareCpuSilhouette(model,batches,texture);
             if(!preview && net.everla.reimaginedysm.compat.oculus.OculusCompat.isShaderPackInUse()) {
                 drawMaterials(model,batches,textureIndex,light,overlay,r,g,b,alpha,texture,preview);
             } else drawSurface(model,batches,textureIndex,light,overlay,r,g,b,alpha,texture,preview);
@@ -604,7 +653,7 @@ public final class GroupEffectRenderer {
             uvs[(batch.first+i)*2]=batch.triangles.get(i)[3];uvs[(batch.first+i)*2+1]=batch.triangles.get(i)[4];
         }
         int[] sourceSize=sourceSize(texture);
-        try(var layout=new MaterialAtlasLayout(uvs,sourceSize[0],sourceSize[1],GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE))) {
+        try(var layout=new MaterialAtlasLayout(uvs,sourceSize[0],sourceSize[1],GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE),model.overlayOnly?32:0)) {
             int size=layout.size;
             int previousDraw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
             int[] previousViewport=new int[4];GL11.glGetIntegerv(GL11.GL_VIEWPORT,previousViewport);
@@ -665,8 +714,17 @@ public final class GroupEffectRenderer {
                     for(int dy=-steps;dy<=steps;dy++) for(int dx=-steps;dx<=steps;dx++) if(dx!=0 || dy!=0) {
                         Matrix4f shifted=new Matrix4f().translation(dx*bone.style.outlineWidth()/steps*2f/viewport[2],
                                 dy*bone.style.outlineWidth()/steps*2f/viewport[3],.00001f).mul(RenderSystem.getProjectionMatrix());
+                        if(model.overlayOnly) {
+                            int framebuffer=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+                            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,atlasFbo);GL11.glViewport(0,0,atlasSize,atlasSize);
+                            RenderSystem.disableDepthTest();RenderSystem.disableBlend();
+                            GlStateManager._activeTexture(GL13.GL_TEXTURE0);GlStateManager._bindTexture(Minecraft.getInstance().getTextureManager().getTexture(texture).getId());
+                            GL30.glBindVertexArray(vao);bind(material);atlasUniforms(material,triangles,2);uniform(material,"maskOnly",1);uniform(material,"alphaMode",0);
+                            outlineMaskUniforms(material,true,shifted);drawArrays(GL11.GL_TRIANGLES,batch.first,batch.triangles.size());
+                            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,framebuffer);GL11.glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);
+                        }
                         shiftOutlineVertices(model,batch,count,layout,light,overlay,shifted);
-                        entityPass(model,List.of(batch),count,2,texture,false,true,
+                        entityPass(model,List.of(batch),count,2,texture,false,!model.overlayOnly,
                                 ((color>>16)&255)/255f,((color>>8)&255)/255f,(color&255)/255f,alpha);
                     }
                 }
@@ -730,7 +788,7 @@ public final class GroupEffectRenderer {
             GL30.glBindFragDataLocation(p,0,"fragColor");
         },atlasVertex("/group_material.vsh"),
                 ShaderUtil.compileShader(GL32.GL_GEOMETRY_SHADER,ShaderUtil.loadResource("/group_material.gsh").replace("if (!materialPass)","if (false)"),"/group_material.gsh"),
-                ShaderUtil.compileShaderFromResource(GL20.GL_FRAGMENT_SHADER,fragment));
+                ShaderUtil.compileShader(GL20.GL_FRAGMENT_SHADER,outlineFragment(fragment),fragment));
     }
 
     private static void uploadEntityMaterials(GeoModel model,List<Batch> batches,int count,MaterialAtlasLayout layout,int light,int overlay) {
@@ -831,12 +889,14 @@ public final class GroupEffectRenderer {
             RenderSystem.colorMask(true,true,true,true);RenderSystem.depthMask(false);
             RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
             uniform(surface,"mode",1);
+            if(model.overlayOnly)outlineMaskUniforms(surface,false,RenderSystem.getProjectionMatrix());
             uniform(surface,"alphaMode",0);
             int[] viewport=new int[4];GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
             for(int outlinePass=1;outlinePass<=2;outlinePass++) {
+                if(model.overlayOnly && outlinePass==2)continue;
                 if(phase==2)continue;
                 if(outlinePass==2 && !model.isTranslucentTexture(textureIndex)) continue;
-                outlineDepth(outlinePass==1);uniform(surface,"alphaMode",outlinePass);
+                outlineDepth(!model.overlayOnly && outlinePass==1);uniform(surface,"alphaMode",model.overlayOnly?0:outlinePass);
                 for(var batch:batches) {
                     var bone=model.bakedBones.get(batch.bone);if(!bone.style.outline()) continue;
                     float width=bone.style.outlineWidth();
@@ -903,7 +963,7 @@ public final class GroupEffectRenderer {
         currentProgram=p;
         // Shader-pack sampler objects override our texture-array/atlas filters.
         if(GL.getCapabilities().OpenGL33)for(int unit=0;unit<6;unit++)GL33.glBindSampler(unit,0);
-        GlStateManager._glUseProgram(p);uniform(p,"texture0",0);matrix(p,new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()));
+        GlStateManager._glUseProgram(p);uniform(p,"silhouetteMaskEnabled",0);uniform(p,"silhouetteMask",4);uniform(p,"texture0",0);matrix(p,new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()));
     }
     private static void surfaceUniforms(int light,int overlay) {surfaceUniforms(surface,light,overlay);}
     private static void surfaceUniforms(int program,int light,int overlay) {
@@ -1023,7 +1083,7 @@ public final class GroupEffectRenderer {
         pixels.forEach(MemoryUtil::memFree);pixels.clear();frames.clear();defaultSprites=null;lastStarTick=Integer.MIN_VALUE;
         surface=cosmic=material=materialCosmic=vbo=entityVbo=vao=entityVao=atlasFbo=atlas=atlasSize=stars=0;
         skinSurface=skinCosmic=skinMaterial=entityCompute=solidsCompute=0;
-        uniformLocations.clear();cpuRanges.clear();sourceSizes.clear();solidShapes.clear();
+        uniformLocations.clear();cpuRanges.clear();preparedEffects.clear();sourceSizes.clear();solidShapes.clear();
         failed=false;
     }
 

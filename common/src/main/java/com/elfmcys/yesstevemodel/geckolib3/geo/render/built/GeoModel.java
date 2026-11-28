@@ -125,6 +125,7 @@ public class GeoModel {
         public boolean dynamicGeometry() { return facingCameraSubtree || frameAnimation != null; }
         public net.everla.reimaginedysm.gpu.GroupStyle style = net.everla.reimaginedysm.gpu.GroupStyle.NONE;
         public int surfaceGroup;
+        public int extraCullingGroup = -1;
         public int outlineGroup = -1;
         public int[] averageColors;
 
@@ -167,7 +168,9 @@ public class GeoModel {
         public final float[] normal = new float[3];
         public boolean isTranslucent;
         public java.util.BitSet translucentTextures;
+        public java.util.BitSet opaqueTextures;
         public boolean translucent(int texture) {return translucentTextures==null?isTranslucent:translucentTextures.get(Math.max(0,texture));}
+        public boolean opaque(int texture) {return opaqueTextures==null || opaqueTextures.get(Math.max(0,texture));}
     }
 
 //    static {
@@ -177,6 +180,7 @@ public class GeoModel {
     public long nativeModelHandle = 0;
 
     public long gpuMeshHandle = 0;
+    public boolean hasOpaqueSurfaces = true;
 
     public static void initSIMD() {
         try {
