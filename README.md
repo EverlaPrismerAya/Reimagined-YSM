@@ -34,6 +34,7 @@ Reimagined YSM 仅维护简体中文（zh_cn）和英语（en_us）两种语言�
 - [模型效果](wiki/effects.md)
 - [披风、衣摆与尾巴物理](wiki/physics.md)
 - [按键与动画脚本](wiki/scripting.md)
+- [MoLang 动画查询](wiki/molang.md)
 - [联机与服务器管理](wiki/multiplayer.md)
 - [兼容性、旧模型升级与饰品联动](wiki/compatibility.md)
 - [从源码构建](wiki/building.md)
