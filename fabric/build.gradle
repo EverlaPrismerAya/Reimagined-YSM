@@ -24,6 +24,10 @@ configurations {
     }
 }
 
+repositories {
+    maven { url = "https://maven.siphalor.de"; content { includeGroupByRegex "de\\.siphalor(\\..*)?" } }
+}
+
 dependencies {
     implementation "com.electronwill.night-config:core:3.8.0"
     implementation "com.electronwill.night-config:toml:3.8.0"
@@ -56,7 +60,34 @@ dependencies {
     implementation "com.github.TartaricAlkaline:ImageStream:b543665ea567479fba1570cb20258ba87d4c36c4"
     include "com.github.TartaricAlkaline:ImageStream:b543665ea567479fba1570cb20258ba87d4c36c4"
 
-    modCompileOnly "maven.modrinth:YL57xq9U:zsoi0dso"
+    // Optional Fabric 1.21.1 integrations; never bundled.
+    modCompileOnly "maven.modrinth:iris:zsoi0dso"
+    modCompileOnly "maven.modrinth:better-combat:JJQpBecL"
+    modCompileOnly "maven.modrinth:playeranimator:CkedfDp3"
+    modCompileOnly "maven.modrinth:first-person-model:yJYhNAS9"
+    modCompileOnly "maven.modrinth:real-camera:llY6WsT2"
+    modCompileOnly "maven.modrinth:carry-on:iDV62vEU"
+    modCompileOnly "maven.modrinth:trinkets:JagCscwi"
+    modCompileOnly "maven.modrinth:elytra-slot:jxx2pc4h"
+    modCompileOnly "maven.modrinth:accessories:YZ9RWTNl"
+    modCompileOnly "maven.modrinth:sophisticated-backpacks-unoffical-fabric-port:nHhuPdda"
+    modCompileOnly "maven.modrinth:sophisticated-core-unofficial-fabric-port:ZLVrtF0Q"
+    modCompileOnly "maven.modrinth:immersive-melodies:TQAcqImJ"
+    modCompileOnly "maven.modrinth:immersive-aircraft:xOnNs6dK"
+    modCompileOnly "maven.modrinth:touhoulittlemaid-orihime:kVZ8OkkU"
+    modCompileOnly "maven.modrinth:tacz-refabricated:eoaP2iB9"
+    modCompileOnly "maven.modrinth:geckolib:3GjkJptS"
+    modCompileOnly "maven.modrinth:jade:adpNvTZS"
+    modCompileOnly "maven.modrinth:simple-hats:CBwzDCWX"
+    modCompileOnly "maven.modrinth:cosmetic-armor-revitalized-fabric:jbEqMuiy"
+    modCompileOnly "maven.modrinth:amecs:ne9dlbUN"
+
+
+    modCompileOnly("de.siphalor.amecs.amecs-api-legacy:amecs-api-legacy-mc1.21.1:1.8.1") {
+        exclude group: "de.siphalor.amecs", module: "amecs-api-legacy-dummy"
+    }
+
+    modCompileOnly("de.siphalor.amecs.amecs-key-modifiers:amecs-key-modifiers-mc1.21.1:1.0.1") { transitive = false }
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')

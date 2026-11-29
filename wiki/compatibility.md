@@ -50,3 +50,28 @@ Forge 版可为以下饰品添加模型定位组。定位组的枢轴、旋转�
 模型通过 `ysm.has_any_curios` 检测对应 Goety 饰品时，由模型显示该饰品。标签查询 `has_any_curios_with_all_tags` 和 `has_any_curios_with_any_tag` 同样适用。安装 showmeurhalo 时，这些饰品由本模组的饰品层显示。
 
 星翼幻想光环按 Curios 栏位顺序选择一个。装备哈迪斯光环时优先显示哈迪斯光环。
+
+
+## Fabric 1.21.1 联动
+
+请安装对应的 Fabric 1.21.1 版本及模组自身所需的依赖。联动模组均需另行安装。Fabric Loader 版本须满足所安装联动模组自身的要求；部分新版需要比 RYSM 最低要求更新的 Loader。
+
+| 功能 | 模组 |
+| --- | --- |
+| 战斗与玩家动画 | Better Combat、Player Animator |
+| 第一人称与相机 | First Person Model、Real Camera |
+| 搬运姿势 | Carry On |
+| 饰品栏物品与标签查询 | Trinkets，沿用 `ysm.has_any_curios` 等查询名称 |
+| 外观盔甲 | Cosmetic Armor: Revitalized [FABRIC] |
+| 鞘翅与帽子 | Elytra Slot、Simple Hats |
+| 背包显示 | Sophisticated Backpacks 的非官方 Fabric 移植版及 Sophisticated Core |
+| 乐器与飞行器 | Immersive Melodies、Immersive Aircraft |
+| 女仆模型与动画 | Touhou Little Maid: Orihime Fabric 移植版 |
+| 枪械状态与动画 | TaCZ Refabricated |
+| 光影与模型材质 | Iris |
+| 实体提示中的模型信息 | Jade |
+| 带修饰键的快捷键 | Amecs；未安装时使用原版按键方式 |
+
+外观盔甲请使用表中指定的移植项目；同名的 Cosmetic Armor Updated 使用不同的模组标识，不在本表支持范围内。Forge 的 Curios 和 Cosmetic Armor Reworked 不能代替对应 Fabric 模组。
+
+Fabric 1.21.1 暂不提供 SlashBlade、Superb Warfare、Create、ParCool、SWEM、Simple Planes 和 Iron’s Spells ’n Spellbooks 的专用联动。SlashBlade 和 Superb Warfare 已有第三方 Fabric 移植版，但本版仍不提供其专用动画与模型联动。MKB 未找到对应 Fabric 1.21.1 发布版，请使用 Amecs。

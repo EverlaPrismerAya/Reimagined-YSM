@@ -1,0 +1,48 @@
+package com.elfmcys.yesstevemodel.client.compat.jade;
+
+import net.everla.reimaginedysm.core.YesSteveModel;
+import com.elfmcys.yesstevemodel.capability.PlayerCapability;
+import com.elfmcys.yesstevemodel.capability.VehicleCapability;
+import com.elfmcys.yesstevemodel.util.FileTypeUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import snownee.jade.api.*;
+import snownee.jade.api.config.IPluginConfig;
+
+@WailaPlugin
+public class JadeWailaPlugin implements IWailaPlugin {
+    public void registerClient(IWailaClientRegistration registration) {
+        registration.registerEntityComponent(new ModelInfoComponentProvider(), Entity.class);
+    }
+
+    private static class ModelInfoComponentProvider implements IEntityComponentProvider {
+
+        private static final ResourceLocation RESOURCE_ID = ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "model_info");
+
+        private ModelInfoComponentProvider() {
+        }
+
+        public void appendTooltip(ITooltip iTooltip, EntityAccessor entityAccessor, IPluginConfig iPluginConfig) {
+            Entity entity = entityAccessor.getEntity();
+            if (entity instanceof Player) {
+                PlayerCapability.get(entity).ifPresent(cap -> {
+                    if (cap.isModelActive()) {
+                        iTooltip.add(Component.translatable("top.yes_steve_model.model_info.id").append(cap.getModelAssembly().getDisplayName(FileTypeUtil.getNameWithoutArchiveExtension(cap.getModelId()))));
+                    }
+                });
+            } else {
+                VehicleCapability.get(entityAccessor.getEntity()).ifPresent(cap -> {
+                    if (cap.isModelInitialized() && cap.isModelReady()) {
+                        iTooltip.add(Component.translatable("top.yes_steve_model.model_info.id").append(cap.getModelAssembly().getDisplayName(FileTypeUtil.getNameWithoutArchiveExtension(cap.getModelId()))));
+                    }
+                });
+            }
+        }
+
+        public ResourceLocation getUid() {
+            return RESOURCE_ID;
+        }
+    }
+}
