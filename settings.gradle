@@ -8,7 +8,11 @@ pluginManagement {
         }
         maven {
             url "https://maven.fabricmc.net/"
-            content { includeGroup "net.fabricmc" }
+            content { includeGroupByRegex "net\\.fabricmc(\\..*)?" }
+        }
+        maven {
+            url "https://libraries.minecraft.net/"
+            content { includeGroup "com.mojang" }
         }
         maven { url "https://maven.neoforged.net/releases/" }
     }

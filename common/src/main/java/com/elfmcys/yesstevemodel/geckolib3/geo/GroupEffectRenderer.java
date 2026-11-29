@@ -494,7 +494,7 @@ public final class GroupEffectRenderer {
 
     private static void drawGpuOutlines(GeoModel model,GroupGpuMesh mesh,int part,int textureIndex,int light,int overlay,float alpha) {
         bind(skinSurface);gpuSurfaceUniforms(skinSurface,mesh);uniform(skinSurface,"materialPass",0);uniform(skinSurface,"mode",1);uniform(skinSurface,"alphaMode",0);
-        surfaceUniforms(skinSurface,light,overlay);outlineMaskUniforms(skinSurface,false,RenderSystem.getProjectionMatrix());GL20.glUniform4f(location(skinSurface,"color"),1,1,1,alpha);
+        surfaceUniforms(skinSurface,light,overlay);outlineMaskUniforms(skinSurface,false,clipMatrix());GL20.glUniform4f(location(skinSurface,"color"),1,1,1,alpha);
         RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
         int[] viewport=new int[4];GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
         for(int pass=1;pass<=2;pass++) {
@@ -555,7 +555,7 @@ public final class GroupEffectRenderer {
         GlStateManager._glUseProgram(entityCompute);
         uniform(entityCompute,"atlasLayout",5);
         uniform(entityCompute,"atlasSize",atlasSize);uniform(entityCompute,"overlay",overlay);uniform(entityCompute,"outlineCount",0);uniform(entityCompute,"sourceFirst",0);
-        matrix(entityCompute,RenderSystem.getProjectionMatrix());
+        matrix(entityCompute,clipMatrix());
         GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,0,mesh.vbo);
         GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,1,instance.groupVbo());
         GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,2,bones);
@@ -569,9 +569,9 @@ public final class GroupEffectRenderer {
                 if((part!=0 && bone.partMask!=part && bone.partMask!=3) || !bone.style.outline() || bone.style.outlineWidth()==0) continue;
                 float width=bone.style.outlineWidth();int steps=(int)Math.ceil(width),color=outlineColor(model,range.bone(),textureIndex);
                 for(int dy=-steps;dy<=steps;dy++) for(int dx=-steps;dx<=steps;dx++) if(dx!=0 || dy!=0) {
-                    Matrix4f projected=new Matrix4f().translation(dx*width/steps*2f/viewport[2],dy*width/steps*2f/viewport[3],.00001f).mul(RenderSystem.getProjectionMatrix());
+                    Matrix4f projected=new Matrix4f().translation(dx*width/steps*2f/viewport[2],dy*width/steps*2f/viewport[3],.00001f).mul(clipMatrix());
                     bakeGpuOutline(mesh,range,bones,triangles,projected,framebuffer,viewport,texture);
-                    Matrix4f shifted=new Matrix4f(RenderSystem.getProjectionMatrix()).invert().mul(projected);
+                    Matrix4f shifted=new Matrix4f(clipMatrix()).invert().mul(projected);
                     GlStateManager._glUseProgram(entityCompute);GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,0,mesh.vbo);GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,1,instance.groupVbo());GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER,2,bones);uniform(entityCompute,"sourceFirst",range.first());uniform(entityCompute,"outlineFirst",range.first());uniform(entityCompute,"outlineCount",range.count());
                     GL20.glUniformMatrix4fv(location(entityCompute,"outlineTransform"),false,shifted.get(new float[16]));dispatchGroupEntity(range.count());
                     gpuEntityRange(instance,mesh.vertices,range,2,texture,false,!model.overlayOnly,((color>>16)&255)/255f,((color>>8)&255)/255f,(color&255)/255f,alpha);
@@ -627,7 +627,7 @@ public final class GroupEffectRenderer {
     }
     private static boolean frontFacing(List<float[]> polygon) {
         Vector4f[] p=new Vector4f[3];
-        for(int i=0;i<3;i++) {float[] v=polygon.get(i);p[i]=new Vector4f(v[0],v[1],v[2],1).mul(RenderSystem.getProjectionMatrix());}
+        for(int i=0;i<3;i++) {float[] v=polygon.get(i);p[i]=new Vector4f(v[0],v[1],v[2],1).mul(clipMatrix());}
         return p[0].x*(p[1].y*p[2].w-p[2].y*p[1].w)-p[1].x*(p[0].y*p[2].w-p[2].y*p[0].w)
                 +p[2].x*(p[0].y*p[1].w-p[1].y*p[0].w)>0;
     }
@@ -687,7 +687,7 @@ public final class GroupEffectRenderer {
                 } else uniform(p,"maskOnly",band==2?1:0);
                 drawArrays(GL11.GL_TRIANGLES,batch.first,batch.triangles.size());
             }
-            // Entity vertices remain in view space. Normals, overlay and light are
+            // Entity vertices retain the entity pose; setupShader adds the global camera view. Normals, overlay and light are
             // supplied in Minecraft's format, so Iris generates every pack output.
             uploadEntityMaterials(model,batches,count,layout,light,overlay);
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,previousDraw);
@@ -713,7 +713,7 @@ public final class GroupEffectRenderer {
                     int steps=(int)Math.ceil(bone.style.outlineWidth());
                     for(int dy=-steps;dy<=steps;dy++) for(int dx=-steps;dx<=steps;dx++) if(dx!=0 || dy!=0) {
                         Matrix4f shifted=new Matrix4f().translation(dx*bone.style.outlineWidth()/steps*2f/viewport[2],
-                                dy*bone.style.outlineWidth()/steps*2f/viewport[3],.00001f).mul(RenderSystem.getProjectionMatrix());
+                                dy*bone.style.outlineWidth()/steps*2f/viewport[3],.00001f).mul(clipMatrix());
                         if(model.overlayOnly) {
                             int framebuffer=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
                             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,atlasFbo);GL11.glViewport(0,0,atlasSize,atlasSize);
@@ -839,8 +839,8 @@ public final class GroupEffectRenderer {
 
     private static void shiftOutlineVertices(GeoModel model,Batch batch,int count,MaterialAtlasLayout layout,int light,int overlay,Matrix4f projection) {
         // Shader packs can reconstruct position with their own projection uniforms.
-        // Move the actual view-space positions instead of changing ProjMat alone.
-        Matrix4f transform=new Matrix4f(RenderSystem.getProjectionMatrix()).invert().mul(projection);
+        // Conjugate the clip-space shift back into the stored entity-pose space.
+        Matrix4f transform=new Matrix4f(clipMatrix()).invert().mul(projection);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER,entityVbo);
         ByteBuffer data=MemoryUtil.memAlloc(batch.triangles.size()*36);
         try {
@@ -889,7 +889,7 @@ public final class GroupEffectRenderer {
             RenderSystem.colorMask(true,true,true,true);RenderSystem.depthMask(false);
             RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();
             uniform(surface,"mode",1);
-            if(model.overlayOnly)outlineMaskUniforms(surface,false,RenderSystem.getProjectionMatrix());
+            if(model.overlayOnly)outlineMaskUniforms(surface,false,clipMatrix());
             uniform(surface,"alphaMode",0);
             int[] viewport=new int[4];GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
             for(int outlinePass=1;outlinePass<=2;outlinePass++) {
@@ -910,7 +910,7 @@ public final class GroupEffectRenderer {
                     int steps=(int)Math.ceil(width);
                     for(int dy=-steps;dy<=steps;dy++) for(int dx=-steps;dx<=steps;dx++) if(dx!=0 || dy!=0) {
                         Matrix4f shifted=new Matrix4f().translation(dx*width/steps*2f/viewport[2],dy*width/steps*2f/viewport[3],.00001f)
-                                .mul(RenderSystem.getProjectionMatrix());
+                                .mul(clipMatrix());
                         matrix(surface,shifted);emit(batch,1,1,1,alpha,light,model);
                     }
                 }
@@ -959,11 +959,15 @@ public final class GroupEffectRenderer {
             data.flip();GL15.glBufferData(GL15.GL_ARRAY_BUFFER,data,GL15.GL_STREAM_DRAW);
         } finally {MemoryUtil.memFree(data);}
     }
+    // Group vertices contain the entity pose, while the camera view stays global in 1.21.
+    private static Matrix4f clipMatrix() {
+        return new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
+    }
     private static void bind(int p) {
         currentProgram=p;
         // Shader-pack sampler objects override our texture-array/atlas filters.
         if(GL.getCapabilities().OpenGL33)for(int unit=0;unit<6;unit++)GL33.glBindSampler(unit,0);
-        GlStateManager._glUseProgram(p);uniform(p,"silhouetteMaskEnabled",0);uniform(p,"silhouetteMask",4);uniform(p,"texture0",0);matrix(p,new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()));
+        GlStateManager._glUseProgram(p);uniform(p,"silhouetteMaskEnabled",0);uniform(p,"silhouetteMask",4);uniform(p,"texture0",0);matrix(p,clipMatrix());
     }
     private static void surfaceUniforms(int light,int overlay) {surfaceUniforms(surface,light,overlay);}
     private static void surfaceUniforms(int program,int light,int overlay) {

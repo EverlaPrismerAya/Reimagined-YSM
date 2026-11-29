@@ -57,7 +57,8 @@ public final class IrisRenderPath {
         if (BoneXformCompute.locOverlay() >= 0) GL20.glUniform1i(BoneXformCompute.locOverlay(), packedOverlay);
 
         if (BoneXformCompute.locModelView() >= 0) {
-            pose.pose().get(modelViewScratch);
+            // 1.21 keeps the camera transform outside the entity PoseStack.
+            new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose.pose()).get(modelViewScratch);
             GL20.glUniformMatrix4fv(BoneXformCompute.locModelView(), false, modelViewScratch);
         }
 
@@ -92,7 +93,9 @@ public final class IrisRenderPath {
         }
     }
     public static void setupShader(ShaderInstance shader,Matrix4f modelView) {
-        if(shader.MODEL_VIEW_MATRIX!=null) shader.MODEL_VIEW_MATRIX.set(modelView);
+        // Match BufferUploader: vertices receive the global view and then their
+        // local pose. Group vertices already contain the pose and pass identity.
+        if(shader.MODEL_VIEW_MATRIX!=null) shader.MODEL_VIEW_MATRIX.set(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(modelView));
         if(shader.PROJECTION_MATRIX!=null) shader.PROJECTION_MATRIX.set(RenderSystem.getProjectionMatrix());
         if(shader.COLOR_MODULATOR!=null) shader.COLOR_MODULATOR.set(1.0f,1.0f,1.0f,1.0f);
         if(shader.GLINT_ALPHA!=null) shader.GLINT_ALPHA.set(1.0f);
