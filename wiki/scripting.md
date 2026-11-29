@@ -6,7 +6,7 @@
 
 先按照[模型效果](effects.md#1-添加脚本清单)创建脚本清单和文件。脚本用于控制模型的外观和动画，无需安装额外的脚本运行工具。
 
-RYSM脚本有事件脚本和简化脚本两种写法。本页先介绍RYSM事件脚本，RYSM简化脚本的写法及适用范围见本页末尾。
+RYSM 事件脚本按用途组织功能。动画中使用的速度查询和自定义数值见 [MoLang 动画查询](molang.md)。
 
 ## RYSM事件脚本
 
@@ -140,41 +140,6 @@ game.input.binding('key.inventory').pressed;
 
 组变换支持 `.move(x, y, z)`、`.rotate(x, y, z)` 和 `.scale(x, y, z)`。单位依次为模型像素、度和缩放倍率。这里设置的移动、旋转和缩放不会逐帧累加。
 
-玩家速度还可通过 `rysm.longitudinal_speed` 和 `rysm.lateral_speed` 查询。单位为格/秒，方向以玩家水平朝向为准。前者正数向前、负数向后；后者正数向左、负数向右。
+玩家速度可通过 `rysm.longitudinal_speed` 和 `rysm.lateral_speed` 查询。前后移动、侧向倾斜和动画切换示例见 [MoLang 动画查询](molang.md)。
 
 完整文件和安装包见[示例模型](examples.md)。
-
-## RYSM简化脚本
-
-RYSM简化脚本仅适合少量、简单的脚本，例如设置几个组效果，或用一个按键切换装饰。需要编写多段逻辑、添加较多效果或长期维护模型时，建议使用RYSM事件脚本，方便按用途整理和修改。
-
-进入世界并加载对应模型时，RYSM简化脚本会自动转换为事件脚本执行。
-
-| 简化写法 | 用途 |
-| --- | --- |
-| `Rysm.group('组名', {glow: true})` | 为指定组添加效果，此例为自发光 |
-| `Rysm.cosmic('效果名', {textures: ['贴图.png']})` | 为星空效果指定贴图，更多设置见[模型效果](effects.md) |
-| `Rysm.molang('名称', game => 数值, {fallback: 0})` | 提供可在动画中使用的数值，使用时写作 `rysmjs.名称` |
-| `Rysm.update(game => { /* 更新逻辑 */ })` | 持续检查按键或更新模型变量 |
-| `Rysm.pose(game => { /* 姿态逻辑 */ })` | 调整组的位置、旋转和大小 |
-| `Rysm.logKeyBindings()` | 加载模型时输出快捷键列表，直接写在脚本中即可 |
-
-下面是RYSM简化脚本的示例：按 ESC 切换 `ornament` 组的旋转角度。请将 `ornament` 替换为模型中实际使用的组名。
-
-```js
-Rysm.group('ornament', {glow: true});
-
-Rysm.update(game => {
-  if (game.input.key('key.keyboard.escape').pressed) {
-    game.model.state.open = !game.model.state.open;
-  }
-});
-
-Rysm.molang('toggle', game => !!game.model.state.open, {fallback: 0, sync: true});
-
-Rysm.pose(game => {
-  game.group('ornament').rotate(0, game.molang('rysmjs.toggle') * 90, 0);
-});
-```
-
-`game`、按键名称和 `fallback`、`sync` 的含义与上文相同。
