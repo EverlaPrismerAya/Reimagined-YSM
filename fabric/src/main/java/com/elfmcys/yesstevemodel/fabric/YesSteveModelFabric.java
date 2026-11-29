@@ -11,6 +11,9 @@ public final class YesSteveModelFabric implements ModInitializer {
         if (RuntimePolicy.isDisabled()) {
             return;
         }
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT) {
+            net.everla.reimaginedysm.fabric.FabricCompatClient.init();
+        }
         YesSteveModel.init();
         FabricCapabilityHooks.register();
     }

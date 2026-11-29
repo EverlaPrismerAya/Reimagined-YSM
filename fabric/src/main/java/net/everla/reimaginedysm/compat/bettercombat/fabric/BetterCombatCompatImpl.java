@@ -1,18 +1,12 @@
 package net.everla.reimaginedysm.compat.bettercombat.fabric;
-
 import com.elfmcys.yesstevemodel.client.animation.molang.CtrlBinding;
-import com.elfmcys.yesstevemodel.geckolib3.core.molang.util.StringPool;
-
+import net.fabricmc.loader.api.FabricLoader;
 public final class BetterCombatCompatImpl {
-
-    private BetterCombatCompatImpl() {
-    }
-
-    public static boolean isLoaded() {
-        return false;
-    }
-
+    private static final boolean LOADED = FabricLoader.getInstance().isModLoaded("bettercombat");
+    public static boolean isLoaded() { return LOADED; }
+    public static void init() { if (LOADED) BetterCombatBinding.initialize(); }
     public static void registerBindings(CtrlBinding binding) {
-        binding.clientPlayerEntityVar("bcombat_attack_animation", ctx -> StringPool.EMPTY);
+        if (LOADED) BetterCombatBinding.registerBindings(binding);
+        else binding.clientPlayerEntityVar("bcombat_attack_animation", ctx -> "");
     }
 }

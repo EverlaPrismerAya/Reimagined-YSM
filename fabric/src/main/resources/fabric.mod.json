@@ -22,6 +22,9 @@
     ],
     "cardinal-components-entity": [
       "com.elfmcys.yesstevemodel.fabric.YsmComponents"
+    ],
+    "jade": [
+      "com.elfmcys.yesstevemodel.client.compat.jade.JadeWailaPlugin"
     ]
   },
   "mixins": [

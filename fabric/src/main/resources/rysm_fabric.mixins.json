@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "plugin": "net.everla.reimaginedysm.mixin.plugin.MixinTweaker",
+  "plugin": "net.everla.reimaginedysm.fabric.mixin.FabricMixinTweaker",
   "package": "net.everla.reimaginedysm.fabric.mixin",
   "compatibilityLevel": "JAVA_17",
   "injectors": {
@@ -10,7 +10,8 @@
   "client": [
     "client.PlayerRendererHandMixin",
     "client.PlayerRendererMixin",
-    "client.YSMSoundInstanceFabricMixin"
+    "client.YSMSoundInstanceFabricMixin",
+    "client.EntityMaidCompatMixin"
   ],
   "mixins": [
     "LivingEntityEffectMixin"

@@ -1,12 +1,12 @@
 package net.everla.reimaginedysm.compat.touhoulittlemaid.fabric;
 
 import com.elfmcys.yesstevemodel.client.animation.molang.TLMBinding;
+import com.elfmcys.yesstevemodel.client.compat.touhoulittlemaid.TouhouLittleMaidCompat;
 import com.elfmcys.yesstevemodel.client.entity.LivingAnimatable;
 import com.elfmcys.yesstevemodel.client.model.ModelResourceBundle;
 import com.elfmcys.yesstevemodel.client.model.PlayerModelBundle;
 import com.elfmcys.yesstevemodel.geckolib3.core.enums.PlayState;
 import com.elfmcys.yesstevemodel.geckolib3.core.event.predicate.AnimationEvent;
-import com.elfmcys.yesstevemodel.geckolib3.core.molang.util.StringPool;
 import com.elfmcys.yesstevemodel.geckolib3.geo.GeoReplacedEntityRenderer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,72 +18,61 @@ public final class TouhouLittleMaidCompatImpl {
     }
 
     public static boolean isLoaded() {
-        return false;
+        return TouhouLittleMaidCompat.isLoaded();
     }
 
     public static boolean isMaidEntity(Entity entity) {
-        return false;
+        return TouhouLittleMaidCompat.isMaidEntity(entity);
     }
 
     public static boolean isMaidRideable(Entity entity) {
-        return false;
+        return TouhouLittleMaidCompat.isMaidRideable(entity);
     }
 
     public static boolean isSimplePlanesEntity(Entity entity) {
-        return false;
+        return TouhouLittleMaidCompat.isSimplePlanesEntity(entity);
     }
 
     public static boolean isImmersiveAircraftEntity(Entity entity) {
-        return false;
+        return TouhouLittleMaidCompat.isImmersiveAircraftEntity(entity);
     }
 
     public static boolean isMaidItem(Item item) {
-        return false;
+        return TouhouLittleMaidCompat.isMaidItem(item);
     }
 
     public static String getMaidEntityId(Entity entity) {
-        return "";
+        return TouhouLittleMaidCompat.getMaidEntityId(entity);
     }
 
     public static boolean isMaidSitting(LivingEntity livingEntity) {
-        return false;
+        return TouhouLittleMaidCompat.isMaidSitting(livingEntity);
     }
 
     public static void registerMaidAnimStates(TLMBinding tlmBinding) {
-        tlmBinding.livingEntityVar("is_begging", ctx -> false);
-        tlmBinding.livingEntityVar("is_sitting", ctx -> false);
-        tlmBinding.livingEntityVar("has_backpack", ctx -> false);
-        tlmBinding.livingEntityVar("favorability_point", ctx -> 0);
-        tlmBinding.livingEntityVar("favorability_level", ctx -> 0);
-        tlmBinding.livingEntityVar("task_id", ctx -> StringPool.EMPTY);
-        tlmBinding.livingEntityVar("schedule", ctx -> StringPool.EMPTY);
-        tlmBinding.livingEntityVar("activity", ctx -> StringPool.EMPTY);
-        tlmBinding.livingEntityVar("gomoku_win_count", ctx -> 0);
-        tlmBinding.livingEntityVar("gomoku_rank", ctx -> 1);
-        tlmBinding.livingEntityVar("game_statue", ctx -> StringPool.EMPTY);
-        tlmBinding.livingEntityVar("backpack_type", ctx -> StringPool.EMPTY);
-        tlmBinding.livingEntityVar("is_entity", ctx -> true);
-        tlmBinding.livingEntityVar("is_statue", ctx -> false);
-        tlmBinding.livingEntityVar("is_garage_kit", ctx -> false);
-        tlmBinding.livingEntityVar("show_item", ctx -> StringPool.EMPTY);
+        TouhouLittleMaidCompat.registerMaidAnimStates(tlmBinding);
     }
 
     public static PlayState handleMaidInteraction(AnimationEvent<LivingAnimatable<?>> event, LivingEntity livingEntity, Entity entity) {
-        return null;
+        return TouhouLittleMaidCompat.handleMaidInteraction(event, livingEntity, entity);
     }
 
     public static boolean isMaidChatAvailable() {
-        return false;
+        return TouhouLittleMaidCompat.isMaidChatAvailable();
     }
 
     public static void openMaidChat() {
+        TouhouLittleMaidCompat.openMaidChat();
     }
 
     public static Object buildControllers(PlayerModelBundle modelBundle, ModelResourceBundle resourceBundle) {
-        return null;
+        return TouhouLittleMaidCompat.buildControllers(modelBundle, resourceBundle);
     }
 
     public static GeoReplacedEntityRenderer<?, ?> getMaidPreviewRenderer(LivingAnimatable<?> animatable) {
-        return null;
+        if (!TouhouLittleMaidCompat.isLoaded() || !TouhouLittleMaidCompat.isMaidEntity(animatable.getEntity())) {
+            return null;
+        }
+        return MaidPreviewRendererAccess.get();
     }
 }

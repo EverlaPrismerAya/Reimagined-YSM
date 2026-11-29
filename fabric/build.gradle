@@ -24,6 +24,10 @@ configurations {
     }
 }
 
+repositories {
+    maven { url = "https://maven.siphalor.de"; content { includeGroup "de.siphalor" } }
+}
+
 dependencies {
     implementation "org.mozilla:rhino:1.7.15"
     shadowBundle "org.mozilla:rhino:1.7.15"
@@ -54,7 +58,31 @@ dependencies {
     implementation "com.github.TartaricAlkaline:ImageStream:-SNAPSHOT"
     include "com.github.TartaricAlkaline:ImageStream:-SNAPSHOT"
 
+    // Optional Fabric integrations. None of these mods is bundled into RYSM.
     modCompileOnly "maven.modrinth:iris:1.7.0+1.20.1-fabric"
+    modCompileOnly "maven.modrinth:YL57xq9U:ogjxrwGQ"
+    modCompileOnly "maven.modrinth:better-combat:OtwNg4r4"
+    modCompileOnly "maven.modrinth:playeranimator:yDqYTUaf"
+    modCompileOnly "maven.modrinth:first-person-model:lt1Mnnxy"
+    modCompileOnly "maven.modrinth:real-camera:XZ9lHrLr"
+    modCompileOnly "maven.modrinth:carry-on:Mkla4B3q"
+    modCompileOnly "maven.modrinth:trinkets:AHxQGtuC"
+    modCompileOnly "maven.modrinth:cosmetic-armor:wPdj2uLD"
+    modCompileOnly "maven.modrinth:elytra-slot:7w60aZYA"
+    modCompileOnly "maven.modrinth:simple-hats:vcsAZ7Ma"
+    modCompileOnly "maven.modrinth:accessories:mee7rWXz"
+    modCompileOnly "maven.modrinth:sophisticated-backpacks-unoffical-fabric-port:Jk6o7s4h"
+    modCompileOnly "maven.modrinth:sophisticated-core-unofficial-fabric-port:BP3CQI2v"
+    modCompileOnly "maven.modrinth:immersive-melodies:mdmGUrXB"
+    modCompileOnly "maven.modrinth:immersive-aircraft:BsKcnQul"
+    modCompileOnly "maven.modrinth:touhoulittlemaid-orihime:Hctz4WYm"
+    modCompileOnly "maven.modrinth:tacz-refabricated:Ma8Cqg9j"
+    modCompileOnly "maven.modrinth:slashblade-refabricated:a7m4w2ic"
+    modCompileOnly "maven.modrinth:geckolib:rt5We1KU"
+    modCompileOnly "maven.modrinth:jade:MkFPIkgR"
+    modCompileOnly "maven.modrinth:amecs:HuXAp0GB"
+    modCompileOnly "maven.modrinth:modernkeybinding:OFIAZVy7"
+    modCompileOnly("de.siphalor:amecsapi-1.20:1.4.0+mc1.20-pre1") { transitive = false }
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
