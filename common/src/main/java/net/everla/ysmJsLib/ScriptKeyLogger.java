@@ -23,7 +23,7 @@ final class ScriptKeyLogger {
         for(String namespace:new TreeSet<>(resources.getNamespaces())) {
             for(String language:List.of("zh_cn","en_us")) {
                 var translations=language.equals("zh_cn")?zh:en;
-                for(var resource:resources.getResourceStack(new ResourceLocation(namespace,"lang/"+language+".json"))) {
+                for(var resource:resources.getResourceStack(ResourceLocation.fromNamespaceAndPath(namespace,"lang/"+language+".json"))) {
                     try(var reader=resource.openAsReader()) {
                         JsonParser.parseReader(reader).getAsJsonObject().entrySet().forEach(e->{
                             if(e.getValue().isJsonPrimitive()&&e.getValue().getAsJsonPrimitive().isString())translations.put(e.getKey(),e.getValue().getAsString());

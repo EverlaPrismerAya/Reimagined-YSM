@@ -22,7 +22,7 @@ import java.util.List;
 
 public class PackIconButton extends Button {
 
-    private static final ResourceLocation default_pack_icon = new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/default_pack_icon.png");
+    private static final ResourceLocation default_pack_icon = ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/default_pack_icon.png");
 
     private final ModelPackData packData;
 

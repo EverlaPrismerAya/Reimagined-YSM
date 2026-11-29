@@ -1,21 +1,21 @@
 package net.everla.ysmPhysLib;
 
 import com.elfmcys.yesstevemodel.config.ClientConfigScope;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Client settings, isolated between normal and client-only profiles. */
 public final class PhysConfig {
-    public static ForgeConfigSpec.BooleanValue ENABLED;
-    public static ForgeConfigSpec.IntValue FPS;
-    public static ForgeConfigSpec.BooleanValue EXPERIMENTAL_GPU;
+    public static ModConfigSpec.BooleanValue ENABLED;
+    public static ModConfigSpec.IntValue FPS;
+    public static ModConfigSpec.BooleanValue EXPERIMENTAL_GPU;
     public static final class Local {
-        public static ForgeConfigSpec.BooleanValue ENABLED;
-        public static ForgeConfigSpec.IntValue FPS;
-        public static ForgeConfigSpec.BooleanValue EXPERIMENTAL_GPU;
+        public static ModConfigSpec.BooleanValue ENABLED;
+        public static ModConfigSpec.IntValue FPS;
+        public static ModConfigSpec.BooleanValue EXPERIMENTAL_GPU;
     }
     private PhysConfig() {}
 
-    public static void define(ForgeConfigSpec.Builder builder, boolean local) {
+    public static void define(ModConfigSpec.Builder builder, boolean local) {
         builder.push("physics_groups");
         var enabled=builder.comment("Enable ysmPhys simulation for world entities using YSM models. UI previews are excluded.").define("Enabled",true);
         var fps=builder.comment("Physics steps per second (1-120). Recommended: 60. Lower rates lose subtle player movement input and may cause counterintuitive movement and visible jumping.")

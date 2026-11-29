@@ -180,7 +180,7 @@ public abstract class GeoReplacedEntityRenderer<TEntity extends LivingEntity, T 
                 }
             }
         }
-        super.setupRotations(tentity, poseStack, ageInTicks, rotationYaw, partialTicks);
+        super.setupRotations(tentity, poseStack, ageInTicks, rotationYaw, partialTicks, tentity.getScale());
         if (t > 0) {
             tentity.deathTime = t;
         }

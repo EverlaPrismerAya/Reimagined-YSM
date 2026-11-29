@@ -50,7 +50,7 @@ public class ModelButton extends Button {
 
     private static final ItemStack PRIVATE_MARKER = new ItemStack(Items.BARRIER);
 
-    private static final ResourceLocation ICON_TEXTURE = new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/icon.png");
+    private static final ResourceLocation ICON_TEXTURE = ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/icon.png");
 
     public final boolean isStarred;
 
@@ -222,7 +222,7 @@ public class ModelButton extends Button {
         } else {
             double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
             RenderSystem.enableScissor((int) (x * guiScale), (int) (Minecraft.getInstance().getWindow().getHeight() - (((y + this.height) - 20) * guiScale)), (int) (this.width * guiScale), (int) ((this.height - 20) * guiScale));
-            ModelPreviewRenderer.renderLivingEntityPreview(x + (this.width / 2.0f), y + (this.height / 2.0f) + 20.0f, 30.0f, minecraft.getFrameTime(), this.modelIdHolder, RendererManager.getPlayerRenderer(), this.disablePreviewRotation, true);
+            ModelPreviewRenderer.renderLivingEntityPreview(x + (this.width / 2.0f), y + (this.height / 2.0f) + 20.0f, 30.0f, minecraft.getTimer().getGameTimeDeltaPartialTick(true), this.modelIdHolder, RendererManager.getPlayerRenderer(), this.disablePreviewRotation, true);
             RenderSystem.disableScissor();
         }
         int starZ = 3500;

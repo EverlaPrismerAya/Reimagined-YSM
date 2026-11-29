@@ -19,6 +19,6 @@ public class ExtraPlayerOverlay implements HudOverlay {
         if (com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.DISABLE_PLAYER_RENDER_THIRD_PERSON).get() && minecraft.options != null && !minecraft.options.getCameraType().isFirstPerson()) {
             return;
         }
-        ModelPreviewRenderer.renderPlayerOverlay(guiGraphics, localPlayer, com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.PLAYER_POS_X).get(), com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.PLAYER_POS_Y).get(), com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.PLAYER_SCALE).get().floatValue(), com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.PLAYER_YAW_OFFSET).get().floatValue(), -500, minecraft.getFrameTime());
+        ModelPreviewRenderer.renderPlayerOverlay(guiGraphics, localPlayer, com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.PLAYER_POS_X).get(), com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.PLAYER_POS_Y).get(), com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.PLAYER_SCALE).get().floatValue(), com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.PLAYER_YAW_OFFSET).get().floatValue(), -500, minecraft.getTimer().getGameTimeDeltaPartialTick(true));
     }
 }

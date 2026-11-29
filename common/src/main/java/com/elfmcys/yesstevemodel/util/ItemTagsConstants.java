@@ -33,6 +33,6 @@ public class ItemTagsConstants {
     public static final TagKey<Item> SLASHBLADE = createTag("slashblade");
 
     private static TagKey<Item> createTag(String str) {
-        return TagKey.create(Registries.ITEM, new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, str));
+        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, str));
     }
 }

@@ -23,7 +23,7 @@ public class MixinTweaker implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String str, String str2) {
         // This bridge removes foreign references to official YSM's obfuscated
         // classes. It must remain installed even when our renderer is disabled.
-        if (str2.equals("net.everla.reimaginedysm.forge.mixin.client.esotericspell.RisingRingYsmCompatMixin")) {
+        if (str2.equals("net.everla.reimaginedysm.neoforge.mixin.client.esotericspell.RisingRingYsmCompatMixin")) {
             return true;
         }
         if (str2.equals("net.everla.reimaginedysm.mixin.client.RandomFramerateMixin")) {

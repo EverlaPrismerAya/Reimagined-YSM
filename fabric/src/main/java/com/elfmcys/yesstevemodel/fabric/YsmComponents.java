@@ -8,11 +8,11 @@ import com.elfmcys.yesstevemodel.capability.fabric.ModelInfoComponent;
 import com.elfmcys.yesstevemodel.capability.fabric.ProjectileModelComponent;
 import com.elfmcys.yesstevemodel.capability.fabric.StarModelsComponent;
 import com.elfmcys.yesstevemodel.capability.fabric.VehicleModelComponent;
-import dev.onyxstudios.cca.api.v3.component.ComponentKey;
-import dev.onyxstudios.cca.api.v3.component.ComponentRegistryV3;
-import dev.onyxstudios.cca.api.v3.entity.EntityComponentFactoryRegistry;
-import dev.onyxstudios.cca.api.v3.entity.EntityComponentInitializer;
-import dev.onyxstudios.cca.api.v3.entity.RespawnCopyStrategy;
+import org.ladysnake.cca.api.v3.component.ComponentKey;
+import org.ladysnake.cca.api.v3.component.ComponentRegistryV3;
+import org.ladysnake.cca.api.v3.entity.EntityComponentFactoryRegistry;
+import org.ladysnake.cca.api.v3.entity.EntityComponentInitializer;
+import org.ladysnake.cca.api.v3.entity.RespawnCopyStrategy;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -20,27 +20,27 @@ import net.minecraft.world.entity.projectile.Projectile;
 public final class YsmComponents implements EntityComponentInitializer {
 
     public static final ComponentKey<StarModelsComponent> STAR_MODELS = RuntimePolicy.isDisabled() ? null : ComponentRegistryV3.INSTANCE.getOrCreate(
-            new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "star_models"),
+            ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "star_models"),
             StarModelsComponent.class
     );
 
     public static final ComponentKey<AuthModelsComponent> AUTH_MODELS = RuntimePolicy.isDisabled() ? null : ComponentRegistryV3.INSTANCE.getOrCreate(
-            new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "auth_models"),
+            ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "auth_models"),
             AuthModelsComponent.class
     );
 
     public static final ComponentKey<ModelInfoComponent> MODEL_INFO = RuntimePolicy.isDisabled() ? null : ComponentRegistryV3.INSTANCE.getOrCreate(
-            new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "model_info"),
+            ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "model_info"),
             ModelInfoComponent.class
     );
 
     public static final ComponentKey<ProjectileModelComponent> PROJECTILE_MODEL = RuntimePolicy.isDisabled() ? null : ComponentRegistryV3.INSTANCE.getOrCreate(
-            new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "projectile_model"),
+            ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "projectile_model"),
             ProjectileModelComponent.class
     );
 
     public static final ComponentKey<VehicleModelComponent> VEHICLE_MODEL = RuntimePolicy.isDisabled() ? null : ComponentRegistryV3.INSTANCE.getOrCreate(
-            new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "vehicle_model"),
+            ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, "vehicle_model"),
             VehicleModelComponent.class
     );
 

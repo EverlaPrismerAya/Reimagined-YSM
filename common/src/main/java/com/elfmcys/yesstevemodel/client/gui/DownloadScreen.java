@@ -5,6 +5,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.everla.reimaginedysm.mixin.client.ScreenAccessor;
 import net.minecraft.network.chat.Component;
 
 
@@ -30,8 +31,10 @@ public class DownloadScreen extends Screen {
     }
 
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics);
+        renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.drawCenteredString(this.font, "Coming Soooooooooooooooooooooooooon™", this.width / 2, (this.height / 2) - 5, ChatFormatting.DARK_RED.getColor().intValue());
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        // Screen.render also draws the background in 1.21; it must precede our content.
+        ((ScreenAccessor) this).ysm$getRenderables().forEach(widget ->
+                widget.render(guiGraphics, mouseX, mouseY, partialTick));
     }
 }

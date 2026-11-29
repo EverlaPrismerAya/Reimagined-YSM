@@ -361,7 +361,7 @@ public class PlayerModelScreen extends Screen implements IGuiWidget {
         this.searchBox.setValue(value);
         this.searchBox.setTextColor(15986656);
         this.searchBox.setFocused(zIsFocused);
-        this.searchBox.moveCursorToEnd();
+        this.searchBox.moveCursorToEnd(false);
         this.suggestions = new SearchSuggestions(this.font, this.searchBox, this.modelPackMap, this.suggestions);
         this.suggestions.refresh();
         addWidget(this.searchBox);
@@ -388,13 +388,13 @@ public class PlayerModelScreen extends Screen implements IGuiWidget {
                 navigateUp();
             }).setTooltipText("gui.back"));
         }
-        addRenderableWidget(new Checkbox(this.guiLeft + 5, this.guiTop - 22, 20, 20, Component.translatable("gui.yes_steve_model.show_model_id_first"), com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.SHOW_MODEL_ID_FIRST).get(), true) {
-            public void onPress() {
-                super.onPress();
-                com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.SHOW_MODEL_ID_FIRST).set(selected());
-                com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.SHOW_MODEL_ID_FIRST).save();
-            }
-        });
+        addRenderableWidget(Checkbox.builder(Component.translatable("gui.yes_steve_model.show_model_id_first"), this.font)
+                .pos(this.guiLeft + 5, this.guiTop - 22)
+                .selected(com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.SHOW_MODEL_ID_FIRST).get())
+                .onValueChange((checkbox, selected) -> {
+                    com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.SHOW_MODEL_ID_FIRST).set(selected);
+                    com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.SHOW_MODEL_ID_FIRST).save();
+                }).build());
         addRenderableWidget(new IconButton(this.guiLeft + 328, this.guiTop + 5, 18, 18, 32, 0, button4 -> {
             if (this.category != Category.ALL) {
                 this.category = Category.ALL;
@@ -491,12 +491,12 @@ public class PlayerModelScreen extends Screen implements IGuiWidget {
     }
 
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics);
+        renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.fillGradient(this.guiLeft, this.guiTop, this.guiLeft + 135, this.guiTop + 235, -14540254, -14540254);
         guiGraphics.fillGradient(this.guiLeft + 138, this.guiTop, this.guiLeft + 420, this.guiTop + 235, -14540254, -14540254);
         guiGraphics.fillGradient(this.guiLeft + 351, this.guiTop + 7, this.guiLeft + 352, this.guiTop + 21, -790560, -790560);
         this.searchBox.render(guiGraphics, mouseX, mouseY, partialTick);
-        renderModelPreview(guiGraphics, mouseX, mouseY, this.minecraft.getFrameTime());
+        renderModelPreview(guiGraphics, mouseX, mouseY, this.minecraft.getTimer().getGameTimeDeltaPartialTick(true));
         if (this.searchBox.getValue().isEmpty() && !this.searchBox.isFocused()) {
             guiGraphics.drawString(this.font, Component.translatable("gui.yes_steve_model.search").withStyle(ChatFormatting.ITALIC), this.guiLeft + 148, this.guiTop + 10, 7829367);
         }
@@ -520,7 +520,9 @@ public class PlayerModelScreen extends Screen implements IGuiWidget {
         boolean occluded = this.suggestions != null && this.suggestions.isOccluding(mouseX, mouseY);
         int hoverX = occluded ? -1000 : mouseX;
         int hoverY = occluded ? -1000 : mouseY;
-        super.render(guiGraphics, hoverX, hoverY, partialTick);
+        // Screen.render also draws the background in 1.21; it must precede our content.
+        ((ScreenAccessor) this).ysm$getRenderables().forEach(widget ->
+                widget.render(guiGraphics, hoverX, hoverY, partialTick));
         ((ScreenAccessor) this).ysm$getRenderables().stream().filter(renderable -> {
             return renderable instanceof IconButton;
         }).forEach(renderable2 -> {
@@ -687,7 +689,7 @@ public class PlayerModelScreen extends Screen implements IGuiWidget {
             ModelPreviewRenderer.setPreviewMode(true);
             try {
                 guiGraphics.pose().translate(0.0f, 0.0f, 100.0f);
-                InventoryScreen.renderEntityInInventoryFollowsMouse(guiGraphics, this.guiLeft + 67, this.guiTop + 190, 70, (this.guiLeft + 67) - mouseX, ((this.guiTop + 180) - 95) - mouseY, localPlayer);
+                InventoryScreen.renderEntityInInventoryFollowsMouse(guiGraphics, this.guiLeft + 12, this.guiTop + 40, this.guiLeft + 122, this.guiTop + 190, 70, 0.0625f, mouseX, mouseY, localPlayer);
             } finally {
                 ModelPreviewRenderer.setPreviewMode(wasPreview);
                 guiGraphics.pose().popPose();
@@ -726,7 +728,6 @@ public class PlayerModelScreen extends Screen implements IGuiWidget {
     }
 
     public void tick() {
-        this.searchBox.tick();
         com.elfmcys.yesstevemodel.client.ModelThumbnails.tick();
         if (pendingSelection != null && !ClientModelManager.isModelPending(pendingSelection)) {
             String selected = pendingSelection;
@@ -822,7 +823,7 @@ public class PlayerModelScreen extends Screen implements IGuiWidget {
         }
         setFocused(this.searchBox);
         this.searchBox.setFocused(true);
-        this.searchBox.moveCursorToEnd();
+        this.searchBox.moveCursorToEnd(false);
     }
 
     private boolean handleToggleKey(int keyCode, int scanCode, int modifiers) {
@@ -841,17 +842,17 @@ public class PlayerModelScreen extends Screen implements IGuiWidget {
         }
     }
 
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double delta) {
         if (this.minecraft == null) {
             return false;
         }
-        if (this.suggestions != null && this.suggestions.mouseScrolled(mouseX, mouseY, delta)) {
+        if (this.suggestions != null && this.suggestions.mouseScrolled(mouseX, mouseY, horizontal, delta)) {
             return true;
         }
         if (delta != 0.0d && isInModelArea(mouseX, mouseY)) {
             return handleScrollPage(delta);
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, horizontal, delta);
     }
 
     private boolean isInModelArea(double mouseX, double mouseY) {

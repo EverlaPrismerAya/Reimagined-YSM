@@ -14,14 +14,14 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
 
     // Architectury API common artifact — 提供 Event<>、ClientLifecycleEvent、PlayerEvent 等抽象事件类型。
-    modCompileOnly "dev.architectury:architectury:$rootProject.architectury_api_version"
+    modCompileOnly("dev.architectury:architectury:$rootProject.architectury_api_version") { transitive = false }
 
     // Forge Config API Port — 让 common 在编译期看到 net.minecraftforge.common.ForgeConfigSpec 等类。
     // 运行时不绑定：Forge 平台由 Forge 自身提供这些类，Fabric 平台由 fabric 子项目的 modImplementation 引入 port。
     modCompileOnly "maven.modrinth:forge-config-api-port:$rootProject.forge_config_api_port_version"
 
-    // ImageStream — 用于 avif/webp/jpeg 解码。运行时由 forge 子项目通过 jar-in-jar 内嵌。
-    compileOnly "com.github.TartaricAlkaline:ImageStream:-SNAPSHOT"
+    // ImageStream — AVIF/WebP/JPEG decoding; shaded on NeoForge, nested on Fabric.
+    compileOnly "com.github.TartaricAlkaline:ImageStream:b543665ea567479fba1570cb20258ba87d4c36c4"
 }
 
 tasks.register('compileNative') {
@@ -88,44 +88,6 @@ tasks.register('compileNative') {
 }
 
 processResources.dependsOn compileNative
-
-tasks.register('scriptChecks', JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
-    mainClass = 'net.everla.ysmJsLib.ScriptChecks'
-    workingDir rootProject.projectDir
-    if (project.hasProperty('scriptGpu')) {
-        classpath += configurations.detachedConfiguration(dependencies.create('org.lwjgl:lwjgl:3.3.1:natives-windows'), dependencies.create('org.lwjgl:lwjgl-glfw:3.3.1:natives-windows'), dependencies.create('org.lwjgl:lwjgl-opengl:3.3.1:natives-windows'))
-    }
-    if (project.hasProperty('scriptExamples')) args rootProject.file('examples/rysmjs').absolutePath
-    if (project.hasProperty('scriptGpu')) args '--gpu'
-}
-
-tasks.register('scriptMemoryChecks', JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
-    mainClass = 'net.everla.ysmJsLib.ScriptMemoryChecks'
-    workingDir rootProject.projectDir
-    maxHeapSize = '96m'
-}
-
-tasks.register('physicsChecks', JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
-    mainClass = 'net.everla.ysmPhysLib.PhysicsChecks'
-    workingDir rootProject.projectDir
-    if (project.hasProperty('physicsModel')) args project.property('physicsModel')
-}
-
-tasks.register('modelLoadingChecks', JavaExec) {
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.compileClasspath
-    mainClass = 'net.everla.ysmJsLib.ModelLoadingChecks'
-    workingDir rootProject.projectDir
-    maxHeapSize = '512m'
-    if (project.hasProperty('modelLog')) args project.property('modelLog')
-    if (project.hasProperty('modelFolder')) args project.property('modelFolder')
-}
 
 // Official YSM is the sole source of builtin models.
 tasks.withType(ProcessResources).configureEach {

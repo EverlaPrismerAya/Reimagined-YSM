@@ -1,6 +1,8 @@
 package net.everla.reimaginedysm.api.attribute.fabric;
 
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.core.Holder;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import org.jetbrains.annotations.Nullable;
 
 public final class ForgeAttributesImpl {
@@ -9,32 +11,32 @@ public final class ForgeAttributesImpl {
     }
 
     @Nullable
-    public static Attribute blockReach() {
+    public static Holder<Attribute> blockReach() {
+        return Attributes.BLOCK_INTERACTION_RANGE;
+    }
+
+    @Nullable
+    public static Holder<Attribute> entityReach() {
+        return Attributes.ENTITY_INTERACTION_RANGE;
+    }
+
+    @Nullable
+    public static Holder<Attribute> swimSpeed() {
         return null;
     }
 
     @Nullable
-    public static Attribute entityReach() {
-        return null;
+    public static Holder<Attribute> entityGravity() {
+        return Attributes.GRAVITY;
     }
 
     @Nullable
-    public static Attribute swimSpeed() {
-        return null;
+    public static Holder<Attribute> stepHeightAddition() {
+        return Attributes.STEP_HEIGHT;
     }
 
     @Nullable
-    public static Attribute entityGravity() {
-        return null;
-    }
-
-    @Nullable
-    public static Attribute stepHeightAddition() {
-        return null;
-    }
-
-    @Nullable
-    public static Attribute nametagDistance() {
+    public static Holder<Attribute> nametagDistance() {
         return null;
     }
 }

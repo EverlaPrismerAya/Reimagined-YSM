@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.everla.reimaginedysm.mixin.client.ScreenAccessor;
 import net.minecraft.network.chat.Component;
 
 
@@ -31,8 +32,10 @@ public class OpenModelFolderScreen extends Screen {
     }
 
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(guiGraphics);
+        renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.drawWordWrap(this.font, Component.translatable("gui.yes_steve_model.open_model_folder.tips"), (this.width - 400) / 2, (this.height / 2) - 80, 400, 16777215);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        // Screen.render also draws the background in 1.21; it must precede our content.
+        ((ScreenAccessor) this).ysm$getRenderables().forEach(widget ->
+                widget.render(guiGraphics, mouseX, mouseY, partialTick));
     }
 }

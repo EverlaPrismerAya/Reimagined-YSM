@@ -44,9 +44,9 @@ import java.util.Map;
 
 public class ModernAnimationRouletteScreen extends Screen {
 
-    private static final ResourceLocation settingsIcon = new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/settings.png");
-    private static final ResourceLocation lockIcon = new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/lock.png");
-    private static final ResourceLocation unlockIcon = new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/unlock.png");
+    private static final ResourceLocation settingsIcon = ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/settings.png");
+    private static final ResourceLocation lockIcon = ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/lock.png");
+    private static final ResourceLocation unlockIcon = ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/unlock.png");
 
     private static final LinkedList<Pair<String, Integer>> navigationStack = Lists.newLinkedList();
     private static String lastModelId = StringPool.EMPTY;
@@ -381,7 +381,7 @@ public class ModernAnimationRouletteScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double delta) {
         if (delta < 0.0) nextPage(); else previousPage();
         return true;
     }

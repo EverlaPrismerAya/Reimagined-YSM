@@ -34,13 +34,11 @@ public class DumpEquippedItem extends LivingEntityFunction {
         stack.getTags().forEach(tagKey -> {
             context.entity().logWarningComponent(Component.literal("Tag ").append(ComponentUtils.copyOnClickText(tagKey.location().toString())));
         });
-        for (Tag tag : stack.getEnchantmentTags()) {
-            if (tag instanceof CompoundTag compoundTag) {
-                ResourceLocation resourceLocationTryParse = ResourceLocation.tryParse(compoundTag.getString("id"));
-                if (resourceLocationTryParse != null && (enchantment = BuiltInRegistries.ENCHANTMENT.get(resourceLocationTryParse)) != null) {
-                    context.entity().logWarningComponent(Component.literal("Enchantment: display ").append(ComponentUtils.copyOnClickText(enchantment.getFullname(compoundTag.getInt("lvl")).getString(99))).append(Component.literal("  name ").append(ComponentUtils.copyOnClickText(resourceLocationTryParse.toString()))));
-                }
-            }
+        for (var entry : stack.getEnchantments().entrySet()) {
+            var enchantmentId = entry.getKey().unwrapKey().orElseThrow().location();
+            context.entity().logWarningComponent(Component.literal("Enchantment: display ")
+                    .append(ComponentUtils.copyOnClickText(Enchantment.getFullname(entry.getKey(), entry.getIntValue()).getString(99)))
+                    .append("  name ").append(ComponentUtils.copyOnClickText(enchantmentId.toString())));
         }
         return null;
     }

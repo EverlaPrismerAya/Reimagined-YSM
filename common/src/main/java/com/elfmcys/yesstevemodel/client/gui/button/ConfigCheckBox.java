@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 @Environment(EnvType.CLIENT)
 public class ConfigCheckBox extends StateSwitchingButton implements ISpecialWidget {
 
-    private static final ResourceLocation location = new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/roulette.png");
+    private static final ResourceLocation location = ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "texture/roulette.png");
 
     private final Consumer<Boolean> consumer2;
 
@@ -26,7 +26,6 @@ public class ConfigCheckBox extends StateSwitchingButton implements ISpecialWidg
         super(x, y, width, 12, false);
         this.component2 = component;
         this.consumer2 = consumer;
-        initTextureValues(0, 0, 128, 12, location);
     }
 
     public ConfigCheckBox(int x, int y, Component component, Consumer<Boolean> consumer) {
@@ -34,7 +33,7 @@ public class ConfigCheckBox extends StateSwitchingButton implements ISpecialWidg
     }
 
     public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
+        guiGraphics.blit(location, getX(), getY(), this.isStateTriggered ? 128 : 0, isHoveredOrFocused() ? 12 : 0, this.width, this.height);
         guiGraphics.drawString(Minecraft.getInstance().font, this.component2, getX() + 14, getY() + 2, -1, false);
     }
 

@@ -39,7 +39,7 @@ public final class ModelAccessoryOverrides {
         if (references.contains(id)) return true;
         for (String reference : references) {
             if (reference.startsWith("#") && stack.is(TagKey.create(Registries.ITEM,
-                    new ResourceLocation(reference.substring(1))))) return true;
+                    ResourceLocation.parse(reference.substring(1))))) return true;
         }
         return false;
     }

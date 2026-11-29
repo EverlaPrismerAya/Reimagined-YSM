@@ -24,9 +24,9 @@ public final class YesSteveModelFabricClient implements ClientModInitializer {
             Minecraft mc = Minecraft.getInstance();
             int w = mc.getWindow().getGuiScaledWidth();
             int h = mc.getWindow().getGuiScaledHeight();
-            debugOverlay.render(guiGraphics, mc.font, tickDelta, w, h);
-            loadingOverlay.render(guiGraphics, mc.font, tickDelta, w, h);
-            syncOverlay.render(guiGraphics, mc.font, tickDelta, w, h);
+            debugOverlay.render(guiGraphics, mc.font, tickDelta.getGameTimeDeltaPartialTick(true), w, h);
+            loadingOverlay.render(guiGraphics, mc.font, tickDelta.getGameTimeDeltaPartialTick(true), w, h);
+            syncOverlay.render(guiGraphics, mc.font, tickDelta.getGameTimeDeltaPartialTick(true), w, h);
         });
 
         ClientModelManager.loadDefaultModel();

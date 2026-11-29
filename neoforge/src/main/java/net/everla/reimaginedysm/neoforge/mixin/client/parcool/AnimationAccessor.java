@@ -1,0 +1,12 @@
+package net.everla.reimaginedysm.neoforge.mixin.client.parcool;
+
+import com.alrex.parcool.client.animation.Animator;
+import com.alrex.parcool.common.attachment.client.Animation;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
+
+@Mixin(Animation.class)
+public interface AnimationAccessor {
+    @Accessor(value = "animator", remap = false)
+    Animator getAnimator();
+}

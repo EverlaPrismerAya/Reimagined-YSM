@@ -236,7 +236,7 @@ public class SearchSuggestions {
         return path;
     }
 
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double delta) {
         if (!isVisible() || indexAt(mouseX, mouseY) < 0) {
             return false;
         }
@@ -267,7 +267,7 @@ public class SearchSuggestions {
             searchBox.setFocused(false);
         } else {
             searchBox.setValue(entry.insertion);
-            searchBox.moveCursorToEnd();
+            searchBox.moveCursorToEnd(false);
         }
         suppress();
         lastInput = searchBox.getValue();

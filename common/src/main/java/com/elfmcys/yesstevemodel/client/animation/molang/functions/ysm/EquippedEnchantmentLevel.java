@@ -16,7 +16,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 public class EquippedEnchantmentLevel extends LivingEntityFunction {
     @Override
     public Object eval(ExecutionContext<IContext<LivingEntity>> context, ArgumentCollection arguments) {
-        Enchantment enchantment;
+        net.minecraft.core.Holder<Enchantment> enchantment;
         EquipmentSlot slotType = MolangUtils.parseSlotType(context, arguments, 0);
         if (slotType == null) {
             return null;
@@ -27,8 +27,8 @@ public class EquippedEnchantmentLevel extends LivingEntityFunction {
         }
         int enchantmentLevel = 0;
         for (int i = 1; i < arguments.size(); i++) {
-            ResourceLocation id = arguments.getResourceLocation(context, 1);
-            if (id != null && (enchantment = BuiltInRegistries.ENCHANTMENT.get(id)) != null) {
+            ResourceLocation id = arguments.getResourceLocation(context, i);
+            if (id != null && (enchantment = context.entity().entity().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, id)).orElse(null)) != null) {
                 enchantmentLevel += EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack);
             }
         }

@@ -96,7 +96,7 @@ public class AuthorButton extends Button {
         }
     }
 
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double delta) {
         if (delta > 0.0d) {
             if (this.selectedContactIndex > 0) {
                 this.selectedContactIndex--;
@@ -113,7 +113,7 @@ public class AuthorButton extends Button {
             }
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, horizontal, delta);
     }
 
     private void renderTooltip(boolean copied) {

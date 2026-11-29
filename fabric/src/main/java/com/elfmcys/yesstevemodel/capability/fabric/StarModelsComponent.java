@@ -4,7 +4,7 @@ import com.elfmcys.yesstevemodel.capability.StarModelsCapability;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import dev.onyxstudios.cca.api.v3.component.Component;
+import org.ladysnake.cca.api.v3.component.Component;
 
 public final class StarModelsComponent implements Component {
 
@@ -15,13 +15,13 @@ public final class StarModelsComponent implements Component {
     }
 
     @Override
-    public void readFromNbt(CompoundTag tag) {
+    public void readFromNbt(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         ListTag list = tag.getList("StarModels", Tag.TAG_STRING);
         capability.deserializeNBT(list);
     }
 
     @Override
-    public void writeToNbt(CompoundTag tag) {
+    public void writeToNbt(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         tag.put("StarModels", capability.serializeNBT());
     }
 }

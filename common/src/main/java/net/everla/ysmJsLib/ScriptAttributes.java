@@ -15,7 +15,7 @@ final class ScriptAttributes {
             double fallback=args.length==2?ScriptRuntime.finite(args[1]):0;
             LivingEntity entity=source.get();if(entity==null)return fallback;
             var id=ResourceLocation.tryParse(Context.toString(args[0]));
-            var attribute=id==null?null:BuiltInRegistries.ATTRIBUTE.getOptional(id).orElse(null);
+            var attribute=id==null?null:BuiltInRegistries.ATTRIBUTE.getHolder(id).orElse(null);
             var instance=attribute==null?null:entity.getAttribute(attribute);
             return instance==null?fallback:method.equals("attributeBase")?instance.getBaseValue():instance.getValue();
         });

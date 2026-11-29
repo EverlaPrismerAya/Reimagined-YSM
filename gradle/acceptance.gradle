@@ -1,4 +1,8 @@
 // Opt-in test mod; excluded from all production jars and source jars.
+if (!fileTree(rootProject.file('common/src/acceptance/java')).matching { include '**/*.java' }.files &&
+        !fileTree(file('src/acceptance/java')).matching { include '**/*.java' }.files) {
+    throw new GradleException('Acceptance sources are absent. Use runClient/runServer for startup checks; these do not establish in-game acceptance.')
+}
 sourceSets {
     acceptance {
         java.srcDirs = [rootProject.file('common/src/acceptance/java'), file('src/acceptance/java')]

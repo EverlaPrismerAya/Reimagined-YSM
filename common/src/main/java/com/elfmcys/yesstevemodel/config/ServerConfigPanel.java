@@ -1,7 +1,7 @@
 package com.elfmcys.yesstevemodel.config;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import java.util.*;
 
 /** Explicit allowlist for the administrator editor. Never accepts arbitrary config paths. */
@@ -10,7 +10,7 @@ public final class ServerConfigPanel {
     public static boolean allowed(ServerPlayer player) {
         return player!=null && (player.hasPermissions(2) || player.server.isSingleplayerOwner(player.getGameProfile()));
     }
-    private static List<ForgeConfigSpec.ConfigValue<?>> values() {
+    private static List<ModConfigSpec.ConfigValue<?>> values() {
         return List.of(CommonConfig.MODEL_LOADING_MODE,CommonConfig.CAN_SWITCH_MODEL,CommonConfig.DEFAULT_MODEL_ID,CommonConfig.DEFAULT_MODEL_TEXTURE,CommonConfig.CLIENT_NOT_DISPLAY_MODELS,CommonConfig.THREAD_COUNT,CommonConfig.BANDWIDTH_LIMIT,CommonConfig.PLAYER_SYNC_TIMEOUT,CommonConfig.LOW_BANDWIDTH_USAGE,CommonConfig.ACCEPT_SOUND_FX);
     }
     public static List<String> snapshot() {
@@ -46,7 +46,7 @@ public final class ServerConfigPanel {
     public static void apply(List<String> input) {
         List<Object> parsed=validate(input); // Validate everything before changing anything.
         var values=values();
-        for(int i=0;i<values.size();i++)((ForgeConfigSpec.ConfigValue)values.get(i)).set(parsed.get(i));
+        for(int i=0;i<values.size();i++)((ModConfigSpec.ConfigValue)values.get(i)).set(parsed.get(i));
         CommonConfig.MODEL_LOADING_MODE.save();
     }
 }

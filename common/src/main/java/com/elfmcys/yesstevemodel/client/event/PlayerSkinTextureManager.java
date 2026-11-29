@@ -14,9 +14,9 @@ import java.util.Map;
 
 public class PlayerSkinTextureManager {
 
-    private static final ResourceLocation STEVE_SKIN = new ResourceLocation("textures/entity/player/wide/steve.png");
+    private static final ResourceLocation STEVE_SKIN = ResourceLocation.parse("textures/entity/player/wide/steve.png");
 
-    private static final ResourceLocation ALEX_SKIN = new ResourceLocation("textures/entity/player/slim/alex.png");
+    private static final ResourceLocation ALEX_SKIN = ResourceLocation.parse("textures/entity/player/slim/alex.png");
 
     private static final String STEVE_TEXTURE_ID = "misc/2_steve";
 
@@ -39,13 +39,7 @@ public class PlayerSkinTextureManager {
         }
         Player player = event.getPlayer();
         if (isDefaultSkin(event.getModelId()) && (player instanceof AbstractClientPlayer abstractClientPlayer)) {
-            Minecraft minecraft = Minecraft.getInstance();
-            Map insecureSkinInformation = minecraft.getSkinManager().getInsecureSkinInformation(abstractClientPlayer.getGameProfile());
-            if (insecureSkinInformation.containsKey(MinecraftProfileTexture.Type.SKIN)) {
-                location = minecraft.getSkinManager().registerTexture((MinecraftProfileTexture) insecureSkinInformation.get(MinecraftProfileTexture.Type.SKIN), MinecraftProfileTexture.Type.SKIN);
-            } else {
-                location = getSkinTexture(event.getModelId());
-            }
+            location = abstractClientPlayer.getSkin().texture();
             event.setTextureLocation(location);
         }
         return EventResult.pass();

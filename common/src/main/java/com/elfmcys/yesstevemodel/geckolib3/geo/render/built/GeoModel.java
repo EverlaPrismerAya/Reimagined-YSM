@@ -182,87 +182,9 @@ public class GeoModel {
     public long gpuMeshHandle = 0;
     public boolean hasOpaqueSurfaces = true;
 
-    public static void initSIMD() {
-        try {
-            String bufferName = null;
-            String verticesName = null;
-            String nextElementByteName = null;
-            String ensureCapacityName = null;
-            String modeName = null;
 
 
-            String classPath = "/net/everla/reimaginedysm/mixin/client/BufferBuilderMixin.class";
-            InputStream is = GeoModel.class.getResourceAsStream(classPath);
-
-            if (is == null) {
-                YesSteveModel.LOGGER.error("[YSM] Could not find Mixin class resource!");
-                return;
-            }
-
-            ClassReader classReader = new ClassReader(is); //客户端环境没法加载mixin类，只能这样了
-            ClassNode classNode = new ClassNode();
-            classReader.accept(classNode, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            is.close();
-
-
-            String targetAnnotationDesc = "Lnet/everla/reimaginedysm/annotations/BufferBuilderMapping;";
-
-            BiFunction<List<AnnotationNode>, String, String> getAnnotationValue = (annotations, targetDesc) -> {
-                if (annotations == null) return null;
-                for (AnnotationNode ann : annotations) {
-                    if (targetDesc.equals(ann.desc) && ann.values != null) {
-                        for (int i = 0; i < ann.values.size(); i += 2) {
-                            if ("value".equals(ann.values.get(i))) {
-                                return (String) ann.values.get(i + 1);
-                            }
-                        }
-                    }
-                }
-                return null;
-            };
-
-
-            BiFunction<List<AnnotationNode>, List<AnnotationNode>, String> extractMappingId = (visibleAnns, invisibleAnns) -> {
-                String id = getAnnotationValue.apply(visibleAnns, targetAnnotationDesc);
-                return id != null ? id : getAnnotationValue.apply(invisibleAnns, targetAnnotationDesc);
-            };
-
-            for (FieldNode field : classNode.fields) {
-                String id = extractMappingId.apply(field.visibleAnnotations, field.invisibleAnnotations);
-                if (id != null) {
-                    switch (id) {
-                        case "buffer_builder_buffer": bufferName = field.name; break;
-                        case "buffer_builder_vertices": verticesName = field.name; break;
-                        case "buffer_builder_nextElementByte": nextElementByteName = field.name; break;
-                        case "buffer_builder_mode": modeName = field.name; break;
-                    }
-                }
-            }
-
-            for (MethodNode method : classNode.methods) {
-                String id = extractMappingId.apply(method.visibleAnnotations, method.invisibleAnnotations);
-                if ("buffer_builder_ensureCapacity".equals(id)) {
-                    ensureCapacityName = method.name;
-                }
-            }
-
-            YesSteveModel.LOGGER.info("[YSM] Dynamic Mapping Loaded: buffer={}, vertices={}, nextElementByte={}, mode={}, ensureCapacity={}",
-                    bufferName, verticesName, nextElementByteName, modeName, ensureCapacityName);
-
-            nInitSIMD(
-                    BufferBuilder.class,
-                    bufferName,
-                    verticesName,
-                    nextElementByteName,
-                    ensureCapacityName,
-                    modeName,
-                    VertexFormat.Mode.class
-            );
-        } catch (Throwable ex) {
-            YesSteveModel.LOGGER.error("[YSM] Failed to initialize SIMD mappings, fast vertex building will not work.", ex);
-        }
-    }
-
+    // Registered by the existing native library at JNI_OnLoad; retained as an ABI entry.
     private static native void nInitSIMD(
             Class<?> bufferBuilderClass,
             String bufferName,

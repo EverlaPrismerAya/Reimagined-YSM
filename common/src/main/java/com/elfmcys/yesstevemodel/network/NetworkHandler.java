@@ -31,7 +31,7 @@ public final class NetworkHandler {
 
     public static final String VERSION = "2.7.1";
     public static final String OFFICIAL_VERSION = "2.6.0";
-    public static final ResourceLocation OFFICIAL_CHANNEL_ID = new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.OFFICIAL_MOD_ID, "2_6_0");
+    public static final ResourceLocation OFFICIAL_CHANNEL_ID = ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.OFFICIAL_MOD_ID, "2_6_0");
     private static volatile Connection clientProtocolConnection;
 
     public static boolean isOfficialServer() { return isOfficialServer(clientProtocolConnection); }
@@ -49,7 +49,7 @@ public final class NetworkHandler {
         return (id >= 1 && id <= 9) || (id >= 15 && id <= 19) || (id >= 21 && id <= 23) || id == 51 || id == 52;
     }
 
-    public static final ResourceLocation CHANNEL_ID = new ResourceLocation(YesSteveModel.MOD_ID, VERSION.replace('.', '_'));
+    public static final ResourceLocation CHANNEL_ID = ResourceLocation.fromNamespaceAndPath(YesSteveModel.MOD_ID, VERSION.replace('.', '_'));
 
     private static final AttributeKey<String> CHANNEL_VERSION_KEY = AttributeKey.valueOf("yes_steve_model_channel_version");
 

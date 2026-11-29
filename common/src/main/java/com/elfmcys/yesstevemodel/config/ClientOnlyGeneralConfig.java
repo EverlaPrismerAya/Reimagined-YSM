@@ -1,63 +1,63 @@
 package com.elfmcys.yesstevemodel.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class ClientOnlyGeneralConfig {
 
-    public static ForgeConfigSpec.BooleanValue DISCLAIMER_SHOW;
+    public static ModConfigSpec.BooleanValue DISCLAIMER_SHOW;
 
-    public static ForgeConfigSpec.BooleanValue PRINT_ANIMATION_ROULETTE_MSG;
+    public static ModConfigSpec.BooleanValue PRINT_ANIMATION_ROULETTE_MSG;
 
-    public static ForgeConfigSpec.BooleanValue DISABLE_SELF_MODEL;
+    public static ModConfigSpec.BooleanValue DISABLE_SELF_MODEL;
 
-    public static ForgeConfigSpec.BooleanValue DISABLE_OTHER_MODEL;
+    public static ModConfigSpec.BooleanValue DISABLE_OTHER_MODEL;
 
-    public static ForgeConfigSpec.BooleanValue DISABLE_SELF_HANDS;
+    public static ModConfigSpec.BooleanValue DISABLE_SELF_HANDS;
 
-    public static ForgeConfigSpec.BooleanValue DISABLE_PROJECTILE_MODEL;
+    public static ModConfigSpec.BooleanValue DISABLE_PROJECTILE_MODEL;
 
-    public static ForgeConfigSpec.BooleanValue DISABLE_VEHICLE_MODEL;
+    public static ModConfigSpec.BooleanValue DISABLE_VEHICLE_MODEL;
 
-    public static ForgeConfigSpec.BooleanValue DISABLE_EXTERNAL_FP_ANIM;
+    public static ModConfigSpec.BooleanValue DISABLE_EXTERNAL_FP_ANIM;
 
-    public static ForgeConfigSpec.BooleanValue USE_COMPATIBILITY_RENDERER;
+    public static ModConfigSpec.BooleanValue USE_COMPATIBILITY_RENDERER;
 
-    public static ForgeConfigSpec.DoubleValue SOUND_VOLUME;
+    public static ModConfigSpec.DoubleValue SOUND_VOLUME;
 
-    public static ForgeConfigSpec.BooleanValue SHOW_MODEL_ID_FIRST;
+    public static ModConfigSpec.BooleanValue SHOW_MODEL_ID_FIRST;
 
-    public static ForgeConfigSpec.BooleanValue SOPHISTICATEDBACKPACK;
+    public static ModConfigSpec.BooleanValue SOPHISTICATEDBACKPACK;
 
-    public static ForgeConfigSpec.BooleanValue PARCOOL;
+    public static ModConfigSpec.BooleanValue PARCOOL;
 
-    public static ForgeConfigSpec.BooleanValue USE_GPU_RENDERER;
-    public static ForgeConfigSpec.BooleanValue USE_GPU_RENDERER_GLOBALLY;
+    public static ModConfigSpec.BooleanValue USE_GPU_RENDERER;
+    public static ModConfigSpec.BooleanValue USE_GPU_RENDERER_GLOBALLY;
 
-    public static ForgeConfigSpec.EnumValue<ModelLoadingMode> MODEL_LOADING_MODE;
+    public static ModConfigSpec.EnumValue<ModelLoadingMode> MODEL_LOADING_MODE;
 
 
 
-    public static ForgeConfigSpec.DoubleValue HANDSHAKE_TIMEOUT;
+    public static ModConfigSpec.DoubleValue HANDSHAKE_TIMEOUT;
 
-    public static ForgeConfigSpec.DoubleValue SEARCH_SUGGESTION_COUNT;
+    public static ModConfigSpec.DoubleValue SEARCH_SUGGESTION_COUNT;
 
-    public static ForgeConfigSpec.EnumValue<GeneralConfig.RouletteSettingsMode> ROULETTE_SETTINGS_MODE;
+    public static ModConfigSpec.EnumValue<GeneralConfig.RouletteSettingsMode> ROULETTE_SETTINGS_MODE;
 
-    public static ForgeConfigSpec.EnumValue<GeneralConfig.RouletteMode> ROULETTE_MODE;
+    public static ModConfigSpec.EnumValue<GeneralConfig.RouletteMode> ROULETTE_MODE;
 
-    public static ForgeConfigSpec.BooleanValue BLUR_GUI;
+    public static ModConfigSpec.BooleanValue BLUR_GUI;
 
-    public static ForgeConfigSpec.EnumValue<GeneralConfig.TextureScreenMode> TEXTURE_SCREEN_MODE;
+    public static ModConfigSpec.EnumValue<GeneralConfig.TextureScreenMode> TEXTURE_SCREEN_MODE;
 
-    public static ForgeConfigSpec.EnumValue<GeneralConfig.ModelInfoScreenMode> MODEL_INFO_SCREEN_MODE;
+    public static ModConfigSpec.EnumValue<GeneralConfig.ModelInfoScreenMode> MODEL_INFO_SCREEN_MODE;
 
 public static boolean effectiveModernRoulette() {
         if (ROULETTE_MODE == null || ROULETTE_SETTINGS_MODE == null) return false;
         return ROULETTE_MODE.get() == GeneralConfig.RouletteMode.MODERN && ROULETTE_SETTINGS_MODE.get() == GeneralConfig.RouletteSettingsMode.MODERN;
     }
 
-    public static ForgeConfigSpec buildSpec() {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+    public static ModConfigSpec buildSpec() {
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         defineGeneral(builder);
         ClientOnlyRenderConfig.define(builder);
         ClientOnlyLoadingConfig.define(builder);
@@ -65,7 +65,7 @@ public static boolean effectiveModernRoulette() {
         return builder.build();
     }
 
-    public static void defineGeneral(ForgeConfigSpec.Builder builder) {
+    public static void defineGeneral(ModConfigSpec.Builder builder) {
         builder.push("general");
         builder.comment("Whether to display disclaimer GUI");
         DISCLAIMER_SHOW = builder.define("DisclaimerShow", true);

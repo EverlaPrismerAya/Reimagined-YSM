@@ -237,9 +237,10 @@ public class NativeModelRenderer {
         // TODO: 修復GC壓力
         Matrix4f rootPoseMat = pose.pose();
         Matrix3f rootNormalMC = pose.normal();
-        Matrix4f projMat = RenderSystem.getProjectionMatrix();
+        // 1.21 keeps camera rotation in RenderSystem, outside the supplied PoseStack.
+        Matrix4f projMat = projectionModelViewMatrix;
 
-        Matrix4f modelToCamera = FacingCameraTransform.previewToCamera(rootPoseMat, projMat.m11());
+        Matrix4f modelToCamera = FacingCameraTransform.previewToCamera(rootPoseMat, RenderSystem.getProjectionMatrix().m11());
         if (mesh.hasFacingCameraBones && net.everla.ysmPhysLib.WorldPhysicsContext.allows(isPreview)) {
             modelToCamera = net.everla.ysmPhysLib.WorldPhysicsContext.modelToWorld(rootPoseMat);
             new Matrix4f().rotation(new org.joml.Quaternionf(net.minecraft.client.Minecraft.getInstance()
@@ -303,7 +304,7 @@ public class NativeModelRenderer {
                         int positionOffset = v * 3;
                         int uvOffset = v * 2;
                         tempPos.set(quad.positions[positionOffset], quad.positions[positionOffset + 1], quad.positions[positionOffset + 2], 1.0f).mul(globalBoneMat);
-                        vertexConsumer.vertex(tempPos.x(), tempPos.y(), tempPos.z(), r, g, b, a, quad.uvs[uvOffset], quad.uvs[uvOffset + 1] + frameV, packedOverlay, currentPackedLight, tempNorm.x(), tempNorm.y(), tempNorm.z());
+                        vertexConsumer.addVertex(tempPos.x(), tempPos.y(), tempPos.z()).setColor(r, g, b, a).setUv(quad.uvs[uvOffset], quad.uvs[uvOffset + 1] + frameV).setOverlay(packedOverlay).setLight(currentPackedLight).setNormal(tempNorm.x(), tempNorm.y(), tempNorm.z());
                     }
                 }
             }
@@ -396,18 +397,11 @@ public class NativeModelRenderer {
         VertexConsumer vc = (VertexConsumer) v;
         int fIdx = 0, iIdx = 0;
         for (int n = 0; n < vertexCount; n++) {
-            vc.vertex(
-                    // position
-                    f.get(fIdx),     f.get(fIdx + 1), f.get(fIdx + 2),
-                    // rgba
-                    f.get(fIdx + 3), f.get(fIdx + 4), f.get(fIdx + 5), f.get(fIdx + 6),
-                    // uv
-                    f.get(fIdx + 7), f.get(fIdx + 8),
-                    // overlay light
-                    in.get(iIdx),    in.get(iIdx + 1),
-                    // normal
-                    f.get(fIdx + 9), f.get(fIdx + 10), f.get(fIdx + 11)
-            );
+            vc.addVertex(f.get(fIdx), f.get(fIdx + 1), f.get(fIdx + 2))
+                    .setColor(f.get(fIdx + 3), f.get(fIdx + 4), f.get(fIdx + 5), f.get(fIdx + 6))
+                    .setUv(f.get(fIdx + 7), f.get(fIdx + 8))
+                    .setOverlay(in.get(iIdx)).setLight(in.get(iIdx + 1))
+                    .setNormal(f.get(fIdx + 9), f.get(fIdx + 10), f.get(fIdx + 11));
             fIdx += 12;
             iIdx += 2;
         }
@@ -422,7 +416,7 @@ public class NativeModelRenderer {
 
         if (mesh.nativeModelHandle == 0) return;
 
-        Matrix4f projMat = RenderSystem.getProjectionMatrix();
+        Matrix4f projMat = projectionModelViewMatrix;
 
         pose.pose().get(matrixTransferArray, 0);
         pose.normal().get(matrixTransferArray, 16);

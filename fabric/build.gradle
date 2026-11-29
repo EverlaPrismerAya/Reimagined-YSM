@@ -25,6 +25,8 @@ configurations {
 }
 
 dependencies {
+    implementation "com.electronwill.night-config:core:3.8.0"
+    implementation "com.electronwill.night-config:toml:3.8.0"
     implementation "org.mozilla:rhino:1.7.15"
     shadowBundle "org.mozilla:rhino:1.7.15"
     implementation "org.apache.commons:commons-compress:1.26.2"
@@ -46,15 +48,15 @@ dependencies {
     include "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
     include "maven.modrinth:forge-config-api-port:$rootProject.forge_config_api_port_version"
 
-    modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-base:5.2.3"
-    modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-entity:5.2.3"
-    include "dev.onyxstudios.cardinal-components-api:cardinal-components-base:5.2.3"
-    include "dev.onyxstudios.cardinal-components-api:cardinal-components-entity:5.2.3"
+    modImplementation "org.ladysnake.cardinal-components-api:cardinal-components-base:$rootProject.cardinal_components_version"
+    modImplementation "org.ladysnake.cardinal-components-api:cardinal-components-entity:$rootProject.cardinal_components_version"
+    include "org.ladysnake.cardinal-components-api:cardinal-components-base:$rootProject.cardinal_components_version"
+    include "org.ladysnake.cardinal-components-api:cardinal-components-entity:$rootProject.cardinal_components_version"
 
-    implementation "com.github.TartaricAlkaline:ImageStream:-SNAPSHOT"
-    include "com.github.TartaricAlkaline:ImageStream:-SNAPSHOT"
+    implementation "com.github.TartaricAlkaline:ImageStream:b543665ea567479fba1570cb20258ba87d4c36c4"
+    include "com.github.TartaricAlkaline:ImageStream:b543665ea567479fba1570cb20258ba87d4c36c4"
 
-    modCompileOnly "maven.modrinth:iris:1.7.0+1.20.1-fabric"
+    modCompileOnly "maven.modrinth:YL57xq9U:zsoi0dso"
 
     common(project(path: ':common', configuration: 'namedElements')) { transitive false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
@@ -96,3 +98,20 @@ tasks.named('shadowJar') { exclude 'assets/yes_steve_model/builtin/**' }
 
 // Acceptance runs are opt-in and use a separate test-only mod.
 if (providers.gradleProperty("acceptance").isPresent()) apply from: rootProject.file("gradle/acceptance.gradle")
+
+// Supply the separately downloaded official prerequisite for development runs only.
+if (providers.gradleProperty('officialYsmJar').isPresent()) {
+    dependencies { modLocalRuntime files(rootProject.file(providers.gradleProperty('officialYsmJar').get())) }
+}
+loom {
+    mods {
+        rysm {
+            sourceSet sourceSets.main
+            sourceSet project(":common").sourceSets.main
+        }
+    }
+    runs {
+        client { runDir = "run/client" }
+        server { runDir = "run/server" }
+    }
+}

@@ -21,10 +21,21 @@ public final class OfficialYsmLanguageAdapter implements LanguageAdapter {
     public OfficialYsmLanguageAdapter() {
         if (disabled) return;
         ModContainer official = FabricLoader.getInstance().getModContainer(YsmIdentity.OFFICIAL_MOD_ID)
-                .orElseThrow(() -> new IllegalStateException("RYSM requires official YSM 2.6.x"));
+                .orElseThrow(() -> new IllegalStateException("RYSM requires official YSM 2.6.5 for Minecraft 1.21.1"));
         LoaderModMetadata original = (LoaderModMetadata) official.getMetadata();
-        if (!original.getVersion().getFriendlyString().matches("2\\.6\\.\\d+(?:[-+].*)?")) {
+        if (!original.getVersion().getFriendlyString().equals("2.6.5-fabric+mc1.21.1")) {
             throw new IllegalStateException("Unsupported official YSM: " + original.getVersion());
+        }
+        Map<String,List<String>> expected = Map.of(
+                "main",List.of("com.elfmcys.yesstevemodel.YesSteveModel"),
+                "client",List.of("com.elfmcys.yesstevemodel.YesSteveModel"),
+                "jade",List.of("com.elfmcys.yesstevemodel.client.compat.jade.JadePlugin"));
+        if (!original.getEntrypointKeys().equals(expected.keySet())
+                || expected.entrySet().stream().anyMatch(entry -> !original.getEntrypoints(entry.getKey()).stream()
+                    .map(net.fabricmc.loader.impl.metadata.EntrypointMetadata::getValue).toList().equals(entry.getValue()))
+                || !original.getMixinConfigs(net.fabricmc.api.EnvType.CLIENT).equals(List.of("yes_steve_model.mixins.json"))
+                || !original.getMixinConfigs(net.fabricmc.api.EnvType.SERVER).equals(List.of("yes_steve_model.mixins.json"))) {
+            throw new IllegalStateException("Unsupported official YSM 1.21.1 startup layout");
         }
         if (!original.getLanguageAdapterDefinitions().isEmpty()) {
             throw new IllegalStateException("Cannot safely disable official YSM language adapters");

@@ -1,14 +1,14 @@
 package com.elfmcys.yesstevemodel.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class ClientOnlyLoadingConfig {
 
-    public static ForgeConfigSpec.BooleanValue DISABLE_LOADING_STATE_SCREEN;
+    public static ModConfigSpec.BooleanValue DISABLE_LOADING_STATE_SCREEN;
 
-    public static ForgeConfigSpec.EnumValue<LoadingStateConfig.Position> LOADING_STATE_POSITION;
+    public static ModConfigSpec.EnumValue<LoadingStateConfig.Position> LOADING_STATE_POSITION;
 
-public static void define(ForgeConfigSpec.Builder builder) {
+public static void define(ModConfigSpec.Builder builder) {
         builder.push("loading_state_screen");
         builder.comment("Whether to disable loading state screen");
         DISABLE_LOADING_STATE_SCREEN = builder.define("DisableLoadingStateScreen", false);

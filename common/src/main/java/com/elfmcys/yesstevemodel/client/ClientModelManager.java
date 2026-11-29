@@ -163,7 +163,6 @@ public class ClientModelManager {
     public static void loadDefaultModel() {
         YesSteveModel.LOGGER.info("[YSM] Loading builtin default model...");
 
-        GeoModel.initSIMD();
 
         try {
             Path defaultPath = net.everla.ysmCompactLayer.OfficialYsmResources.builtinDirectory().resolve("default");
@@ -777,7 +776,7 @@ public class ClientModelManager {
     }
 
     public static SyncStatus getSyncStatus() {
-        RenderSystem.assertOnGameThread();
+        RenderSystem.assertOnRenderThread();
         return syncState;
     }
 

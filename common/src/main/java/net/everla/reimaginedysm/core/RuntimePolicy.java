@@ -16,7 +16,7 @@ public final class RuntimePolicy {
         // Reflection keeps loader-specific classes out of the shared class's linkage.
         // In particular, do not use Architectury's runtime platform bridge in Mixin plugins.
         try {
-            Class<?> loader = Class.forName("net.minecraftforge.fml.loading.LoadingModList");
+            Class<?> loader = Class.forName("net.neoforged.fml.loading.LoadingModList");
             Object mods = loader.getMethod("get").invoke(null);
             if (mods == null) {
                 return false; // Discovery has not completed: never cache this answer.

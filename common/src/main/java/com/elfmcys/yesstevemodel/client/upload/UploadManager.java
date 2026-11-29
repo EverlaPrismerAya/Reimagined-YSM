@@ -138,7 +138,7 @@ public class UploadManager {
         }
 
         TextureLocatable(int resolution) {
-            this.resourceLocation = new ResourceLocation(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "textures/" + ++textureCounter);
+            this.resourceLocation = ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, "textures/" + ++textureCounter);
             this.resolution = resolution;
             this.registered = false;
         }

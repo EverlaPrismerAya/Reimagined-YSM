@@ -15,7 +15,6 @@ import com.elfmcys.yesstevemodel.network.message.S2CSyncProjectileModelPacket;
 import com.elfmcys.yesstevemodel.network.message.S2CSyncStarModelsPacket;
 import com.elfmcys.yesstevemodel.network.message.S2CSyncVehicleModelPacket;
 import com.elfmcys.yesstevemodel.network.message.S2CVersionCheckPacket;
-import net.everla.reimaginedysm.api.capability.CapabilityLifecycle;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.EntityEvent;
 import dev.architectury.event.events.common.PlayerEvent;
@@ -46,11 +45,9 @@ public final class CapabilityEvent {
         if (!YesSteveModel.isAvailable()) {
             return;
         }
-        CapabilityLifecycle.revive(oldPlayer);
         Optional<ModelInfoCapability> oldModelInfoCap = getModelInfoCap(oldPlayer);
         Optional<AuthModelsCapability> oldAuthModelsCap = getAuthModelsCap(oldPlayer);
         Optional<StarModelsCapability> oldStarModelsCap = getStarModelsCap(oldPlayer);
-        CapabilityLifecycle.invalidate(oldPlayer);
         Optional<ModelInfoCapability> modelInfoCap = getModelInfoCap(newPlayer);
         Optional<AuthModelsCapability> authModelsCap = getAuthModelsCap(newPlayer);
         Optional<StarModelsCapability> starModelsCap = getStarModelsCap(newPlayer);

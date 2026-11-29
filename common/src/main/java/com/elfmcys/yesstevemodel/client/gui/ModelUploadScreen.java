@@ -7,6 +7,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.everla.reimaginedysm.mixin.client.ScreenAccessor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -119,7 +120,9 @@ public class ModelUploadScreen extends Screen implements ModelUploadSession.List
             g.drawString(this.font, err, (this.width - w) / 2, this.height - 60, 0xFFFFFFFF);
         }
 
-        super.render(g, mouseX, mouseY, partialTick);
+        // Screen.render also draws the background in 1.21; it must precede our content.
+        ((ScreenAccessor) this).ysm$getRenderables().forEach(widget ->
+                widget.render(g, mouseX, mouseY, partialTick));
     }
 
     private void renderEmptyState(GuiGraphics guiGraphics) {

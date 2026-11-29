@@ -6,7 +6,6 @@ import com.elfmcys.yesstevemodel.network.NetworkHandler;
 import dev.architectury.event.events.client.ClientPlayerEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.everla.reimaginedysm.api.PlatformAPI;
-import net.everla.reimaginedysm.api.capability.CapabilityLifecycle;
 
 public final class ClientPlayerCloneEvent {
 
@@ -21,8 +20,8 @@ public final class ClientPlayerCloneEvent {
         if (!YesSteveModel.isAvailable() || !NetworkHandler.isClientConnected()) {
             return;
         }
-        CapabilityLifecycle.revive(oldPlayer);
+
         PlayerCapability.get(oldPlayer).ifPresent(cap -> PlayerCapability.get(newPlayer).ifPresent(cap2 -> cap2.copyFrom(cap)));
-        CapabilityLifecycle.invalidate(oldPlayer);
+
     }
 }

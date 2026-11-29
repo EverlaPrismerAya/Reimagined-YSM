@@ -25,7 +25,7 @@ public class HandItemRenderer {
             this.geoModel = new PlayerGeoEntity(localPlayer, capability);
         }
         this.geoModel.tickModel();
-        if (this.geoModel.processAnimation(partialTick) == null || (model = this.geoModel.getCurrentModel()) == null) {
+        if (this.geoModel.processAnimationImpl(partialTick, true) == null || (model = this.geoModel.getCurrentModel()) == null) {
             return;
         }
         SpecialPlayerRenderEvent event = new SpecialPlayerRenderEvent(localPlayer, capability, capability.getModelId());

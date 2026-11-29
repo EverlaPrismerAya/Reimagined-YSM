@@ -1,0 +1,134 @@
+plugins {
+    id 'com.github.johnrengelman.shadow'
+}
+
+
+architectury {
+    platformSetupLoomIde()
+    neoForge()
+}
+
+configurations {
+    common {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    developmentNeoForge.extendsFrom common
+
+    // Files in this configuration will be bundled into your mod using the Shadow plugin.
+    // Don't use the `shadow` configuration from the plugin itself as it's meant for excluding files.
+    shadowBundle {
+        canBeResolved = true
+        canBeConsumed = false
+    }
+}
+
+dependencies {
+    implementation "org.mozilla:rhino:1.7.15"
+    shadowBundle "org.mozilla:rhino:1.7.15"
+    implementation "org.apache.commons:commons-compress:1.26.2"
+    shadowBundle "org.apache.commons:commons-compress:1.26.2"
+    implementation "org.tukaani:xz:1.9"
+    shadowBundle "org.tukaani:xz:1.9"
+    // Plain Java libraries need NeoForge's development runtime library path.
+    forgeRuntimeLibrary "org.mozilla:rhino:1.7.15"
+    forgeRuntimeLibrary "org.apache.commons:commons-compress:1.26.2"
+    forgeRuntimeLibrary "org.tukaani:xz:1.9"
+    forgeRuntimeLibrary "com.github.TartaricAlkaline:ImageStream:b543665ea567479fba1570cb20258ba87d4c36c4"
+    neoForge "net.neoforged:neoforge:$rootProject.neoforge_version"
+
+    modImplementation "dev.architectury:architectury-neoforge:$rootProject.architectury_api_version"
+    include "dev.architectury:architectury-neoforge:$rootProject.architectury_api_version"
+
+    modCompileOnly "curse.maven:esoteric-spell-1654809:9382100" // Esoteric Spell 1.3.55
+    modCompileOnly "curse.maven:swem-582697:7963694" // SWEM 1.6.8, NeoForge >= 21.1.216
+    modCompileOnly "curse.maven:cosmetic-armor-237307:5610814"
+
+    modCompileOnly "maven.modrinth:iSkQCp6b:t7zbSooi" // Simple Hats 0.4.1
+
+    // Optional integrations, pinned to Minecraft 1.21.1 releases.
+    modCompileOnly "maven.modrinth:mSQF1NpT:RX6A02W1" // elytra-slot 9.0.2+1.21.1
+    modCompileOnly "maven.modrinth:H5XMjpHi:eaj8cYpD" // first-person-model 2.7.3
+    modCompileOnly "maven.modrinth:TaSmHw8V:otut4rwX" // immersive-melodies 0.8.5+1.21.1
+    modCompileOnly "maven.modrinth:gedNE4y2:HJZB6bmA" // playeranimator 2.0.4+1.21.1-forge
+    modCompileOnly "maven.modrinth:R0bDWFAW:OWz8ZVwo" // touhou-little-maid 1.5.4-neoforge+mc1.21.1
+    modCompileOnly "maven.modrinth:SzzJttH8:tJiZL0He" // timeless-and-classics-zero 1.2.0-hotfix
+    modCompileOnly "maven.modrinth:joEfVgkn:PV8oLZ1q" // carry-on 2.2.6
+    modCompileOnly "maven.modrinth:Eyw0UxEx:kxB9y8zd" // the-one-probe 1.21_neo-12.0.9
+    modCompileOnly "maven.modrinth:vvuO3ImH:8lywiRts" // curios 9.6.1+1.21.1
+    modCompileOnly "maven.modrinth:nmoqTijg:h272jVeM" // sophisticated-core 1.21.1-1.5.43.2504
+    modCompileOnly "maven.modrinth:TyCTlI4b:8YikAvYD" // sophisticated-backpacks 1.21.1-3.26.23.2263
+    modCompileOnly "maven.modrinth:74piZbBF:tGW6Zlf9" // simple-planes 5.3.9
+    modCompileOnly "maven.modrinth:s4OWxYQQ:Gzh2DpBL" // irons-spells-n-spellbooks 1.21.1-3.16.4
+    modCompileOnly "maven.modrinth:Fsvx2bdR:ZgAHzqRi" // parcool 1.21.1-3.4.3.3
+    modCompileOnly "maven.modrinth:x3HZvrj6:xO17G766" // immersive-aircraft 1.7.0+1.21.1
+    modCompileOnly "maven.modrinth:5sy6g3kz:VhIOvcXP" // better-combat 2.4.0+1.21.1-neoforge
+    modCompileOnly "maven.modrinth:nvQzSEkH:eYz2YBGT" // jade 15.10.6+neoforge
+    modCompileOnly "maven.modrinth:Cd3DYqzn:izD7dnxq" // superb-warfare 0.8.9.2-hotfix
+    modCompileOnly "maven.modrinth:fYYSAh4R:j9j0EChP" // real-camera 0.7.8-beta-1.21.1
+    modCompileOnly "maven.modrinth:8T53F0sy:uXPc64zC" // slashblade-resharped 2.2.2-1.21.1
+    modCompileOnly "maven.modrinth:YL57xq9U:oXIoDcGE" // iris 1.8.8+1.21.1-neoforge
+    modCompileOnly "maven.modrinth:8BmcQJ2H:fTQxFFMT" // geckolib 4.9.5
+    modCompileOnly "maven.modrinth:LNytGWDc:UjX6dr61" // create 6.0.10+mc1.21.1
+    modCompileOnly "maven.modrinth:jtmvUHXj:dy9BbDEy" // accessories 1.1.0-beta.54+1.21.1
+
+    implementation "com.github.TartaricAlkaline:ImageStream:b543665ea567479fba1570cb20258ba87d4c36c4"
+    shadowBundle "com.github.TartaricAlkaline:ImageStream:b543665ea567479fba1570cb20258ba87d4c36c4"
+
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:0.4.1"))
+
+    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
+
+    common(project(path: ':common', configuration: 'namedElements')) { transitive false }
+    shadowBundle project(path: ':common', configuration: 'transformProductionNeoForge')
+}
+
+processResources {
+    inputs.property 'version', project.version
+
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand version: project.version
+    }
+
+    from(project(':common').sourceSets.main.resources)
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+}
+
+shadowJar {
+    configurations = [project.configurations.shadowBundle]
+    relocate 'org.mozilla.javascript', 'net.everla.ysmJsLib.shaded.rhino'
+    relocate 'org.apache.commons.compress', 'net.everla.ysmJsLib.shaded.compress'
+    relocate 'org.apache.commons.io', 'net.everla.ysmJsLib.shaded.io'
+    relocate 'org.apache.commons.lang3', 'net.everla.ysmJsLib.shaded.lang3'
+    relocate 'org.apache.commons.codec', 'net.everla.ysmJsLib.shaded.codec'
+    relocate 'org.tukaani.xz', 'net.everla.ysmJsLib.shaded.xz'
+    exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+
+    archiveClassifier = 'dev-shadow'
+}
+
+remapJar {
+    input.set shadowJar.archiveFile
+}
+
+// Official YSM is the sole source of builtin models.
+tasks.withType(ProcessResources).configureEach {
+    exclude 'assets/yes_steve_model/builtin/**'
+}
+tasks.named('shadowJar') { exclude 'assets/yes_steve_model/builtin/**' }
+
+// Acceptance runs are opt-in and use a separate test-only mod.
+if (providers.gradleProperty("acceptance").isPresent()) apply from: rootProject.file("gradle/acceptance.gradle")
+
+// Supply the separately downloaded official prerequisite for development runs only.
+if (providers.gradleProperty('officialYsmJar').isPresent()) {
+    dependencies { modLocalRuntime files(rootProject.file(providers.gradleProperty('officialYsmJar').get())) }
+}
+loom {
+    runs {
+        client { runDir = "run/client" }
+        server { runDir = "run/server" }
+    }
+}

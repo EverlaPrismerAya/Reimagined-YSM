@@ -33,7 +33,7 @@ public class EffectLevel extends ContextFunction<Entity> {
                         effects += cap.getPositionTracker().getEffectAmplifier(mobEffect);
                     } else if (((IContext<?>)context.entity()).entity() instanceof LivingEntity) {
                         MobEffectInstance mobEffectInstance = ((LivingEntity)((IContext<?>)context.entity()).entity())
-                                .getEffect(mobEffect);
+                                .getEffect(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(mobEffect));
                         if (mobEffectInstance != null) {
                             effects += mobEffectInstance.getAmplifier() + 1;
                         }
@@ -43,8 +43,8 @@ public class EffectLevel extends ContextFunction<Entity> {
                         }
 
                         for (MobEffectInstance mobEffectInstance : ((ArrowEntityAccessor)((IContext<?>)context.entity()).entity())
-                                .getEffects()) {
-                            if (mobEffectInstance.getEffect() == mobEffect) {
+                                .ysm$getPotionContents().getAllEffects()) {
+                            if (mobEffectInstance.getEffect().value() == mobEffect) {
                                 effects += mobEffectInstance.getAmplifier() + 1;
                                 break;
                             }
