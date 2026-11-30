@@ -131,7 +131,7 @@ Rysm.model('tick', game => {
 
 `game.molang()` 支持 `query/q`、`variable/v`、`context/c`、`math`、`ysm`、`rysm` 和 `rysmjs`。传入单个查询或只读函数调用；将比较和组合计算写在 JS 中。返回值保留类型，例如字符串可以直接与 `'block'` 比较，布尔值可以直接用于条件判断。赋值、控制流、声音、粒子和其他会改变状态的操作不可使用。
 
-例如，将目标不是方块、主手正在挥动的条件注册为 `rysmjs.tool_attacking`：
+例如，将目标不是方块、主手正在挥动的条件注册为 `rysmjs.tool_attacking`（示例原作者：苏瑞铃）：
 
 ```js
 Rysm.model('molang', event => {

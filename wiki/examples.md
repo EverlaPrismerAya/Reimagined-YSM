@@ -55,6 +55,8 @@
 
 ## 无参数挥动条件示例
 
+`tool_attacking` 示例原作者：苏瑞铃。
+
 示例的 [algorithms.js](../examples/rysmjs/source/all-features/rysm/scripts/algorithms.js) 注册 `rysmjs.tool_attacking`，将“目标不是方块、主手正在挥动”的 Molang 条件放在 JS 中组合。动画直接读取该名称，不需要传入参数。
 
 切换到第三人称，观察第二排最右侧的 `tool_attacking_indicator`：主手对空气或实体挥动时，指示块上移 4 个模型像素并旋转 45°；指向方块挥动、停止挥动或仅副手挥动时保持原位。效果仅持续于挥动状态，测试时可反复挥动观察。
