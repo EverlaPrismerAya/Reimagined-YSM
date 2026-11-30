@@ -10,7 +10,7 @@
 ./gradlew.bat :neoforge:build :fabric:build
 ```
 
-NeoForge 产物位于 `neoforge/build/libs/ReimaginedYSM-1.21.1-neoforge-2.7.0.jar`，Fabric 产物位于 `fabric/build/libs/`。不要安装 `dev-shadow` 或 `sources` 文件。
+NeoForge 产物位于 `neoforge/build/libs/`，Fabric 产物位于 `fabric/build/libs/`。选择对应版本的正式 JAR，不要安装 `dev-shadow` 或 `sources` 文件。
 
 只构建 NeoForge：
 

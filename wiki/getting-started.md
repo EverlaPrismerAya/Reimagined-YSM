@@ -4,7 +4,7 @@
 
 ## 安装模组
 
-本仓库面向 Minecraft 1.20.1，提供 Forge 和 Fabric 版本。模组需要与对应加载器的官方 YSM 2.6.x 一起安装。
+`1.21` 分支面向 Minecraft 1.21.1，提供 NeoForge 和 Fabric 版本，使用 Java 21。模组需要与对应加载器及游戏版本的官方 YSM 一起安装。
 
 1. 确认游戏使用的加载器，选择对应版本。
 2. 将官方 YSM 和 Reimagined YSM 放入游戏实例的 `mods/` 文件夹。
