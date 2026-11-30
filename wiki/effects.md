@@ -53,7 +53,7 @@ Rysm.model('group_modifier', event => {
 });
 ```
 
-不同效果组合使用。同类效果按字段合并，同名字段使用后写的值。布尔效果可省略 `true`，例如 `.glow()`；传入 `false` 可关闭效果。
+不同效果组合使用。同类效果按字段合并，同名字段使用后写的值。发光等布尔效果可省略 `true`，例如 `.glow()`；传入 `false` 可关闭效果。
 
 ## 组效果速查
 
@@ -68,9 +68,23 @@ Rysm.model('group_modifier', event => {
 | `.item()` | 为单面贴图生成厚度 | `.item()` |
 | `.cosmic({...})` | 添加星空效果 | `.cosmic({sc: '3388FF', sa: 25})` |
 | `.outline({...})` | 添加描边 | `.outline({color: 'auto', width: 2})` |
-| `.extraCulling(true/false)` | 开关组内半透明额外剔除 | `.extraCulling(true)` |
+| `.extraCulling(true/false)` | 开关超级半透明剔除，去除同一范围内方块相交处的内部半透明面 | `.extraCulling(true)` |
 | `.frameAnimation({...})` | 切换 UV 动画帧 | `.frameAnimation({count: 2, tick: 6})` |
 
+### 超级半透明剔除
+
+多个半透明方块相交、拼接时，内部面可能造成颜色叠加和接缝。超级半透明剔除通过 `.extraCulling(true)` 开启，去除同一剔除范围内、落入其他方块体积内部的半透明面部分，保留外部表面。默认关闭，需要模型作者显式设置。
+
+例如，让 `glass` 下的多个方块作为同一个整体处理：
+
+```js
+Rysm.model('group_modifier', event => {
+  event.modify('glass').extraCulling(true);
+
+  // glass 的子组：退出父组的剔除范围，保留独立的透明装饰。
+  event.modify('glass_decoration').extraCulling(false);
+});
+```
 ### 星空与描边
 
 星空随观察方向变化。普通子组继承星空和描边设置。
