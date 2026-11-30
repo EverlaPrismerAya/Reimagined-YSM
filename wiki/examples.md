@@ -2,7 +2,9 @@
 
 # 库内示例模型
 
-仓库提供一套 RYSMJS 综合示例模型，包含可安装文件、模型源码和中文注释脚本。想先体验功能，可以直接安装；想制作模型，可以对照源码修改。
+仓库提供一套 RYSMJS 综合示例模型，包含可安装文件、模型源码和中文注释脚本。想先预览本模组功能，可以直接安装；想制作模型，可以参照对应源码修改。
+
+综合示例模型遵守CC0协议，脚本部分遵守MIT协议。
 
 ## 安装示例
 
@@ -13,13 +15,15 @@
 | 导出模型 | [rysmjs-all-features.ysm](../examples/rysmjs/export/rysmjs-all-features.ysm) 和 [rysmjs-all-features.rysm](../examples/rysmjs/export/rysmjs-all-features.rysm) | 两个文件一起放入 `config/yes_steve_model/custom/` |
 | 源码模型 | [all-features 文件夹](../examples/rysmjs/source/all-features/) | 将完整文件夹放入 `config/yes_steve_model/custom/` |
 
-只希望自己看到时，改放到 `config/yes_steve_model/client/`。请使用已安装 Reimagined YSM 的游戏体验完整效果。
+只希望自己看到时，改放到 `config/yes_steve_model/client/`。
 
-进入世界后，在模型选择界面选择示例模型。文件应完整下载或复制，不要把网页预览内容另存为模型包。
+进入世界后，在模型选择界面选择示例模型即可。
 
-## 可以观察什么
+本模型仅支持 RYSM 环境，无法在官方YSM环境运行。
 
-| 操作 | 观察内容 |
+## 本模型提供了什么示例实现
+
+| 操作 | 实现内容 |
 | --- | --- |
 | 移动、转向，再停下 | 披风和尾巴的摆动、回弹 |
 | 转动视角 | 头顶装饰面向摄像机；上方星空与描边效果 |
@@ -51,14 +55,14 @@
 4. 如需练习表单设置，选择组并编辑属性。避免与原手写脚本重复设置同类效果。
 5. 保存并在游戏中查看结果。
 
-示例使用手写脚本，不会自动将所有效果转换为表单设置。更多部件说明见[示例自述文件](../examples/rysmjs/README.md)。示例几何、普通贴图与自定义星空贴图使用 CC0-1.0。
+更多部件说明见[示例自述文件](../examples/rysmjs/README.md)。示例几何、普通贴图与自定义星空贴图使用 CC0-1.0。
 
 ## 无参数挥动条件示例
 
 `tool_attacking` 示例原作者：苏瑞铃。
 
-示例的 [algorithms.js](../examples/rysmjs/source/all-features/rysm/scripts/algorithms.js) 注册 `rysmjs.tool_attacking`，将“目标不是方块、主手正在挥动”的 Molang 条件放在 JS 中组合。动画直接读取该名称，不需要传入参数。
+示例于 [algorithms.js](../examples/rysmjs/source/all-features/rysm/scripts/algorithms.js) 注册了 `rysmjs.tool_attacking`，用于检测“目标不是方块、主手正在挥动”的情况。
 
-切换到第三人称，观察第二排最右侧的 `tool_attacking_indicator`：主手对空气或实体挥动时，指示块上移 4 个模型像素并旋转 45°；指向方块挥动、停止挥动或仅副手挥动时保持原位。效果仅持续于挥动状态，测试时可反复挥动观察。
+使用时只需降对应molang在blockbench按普通molang变量的方式使用即可。
 
-这个条件不要求持有工具，也不判断正在挖矿。查询使用 `sync: true`，在支持同步的服务器上，旁观玩家也能看到所属玩家触发的效果。源码模型与导出的 `.ysm`、`.rysm` 均包含此示例。注册写法见[脚本速查](scripting.md#game-速查)。
+本实现在切换到第三人称时可见第二排最右侧的 `tool_attacking_indicator`：主手对空气或实体挥动时，指示块上移 4 个模型像素并旋转45°
