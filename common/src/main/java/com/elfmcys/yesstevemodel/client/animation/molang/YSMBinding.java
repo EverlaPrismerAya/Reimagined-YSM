@@ -223,13 +223,11 @@ public class YSMBinding extends ContextBinding {
         if (hitResult == null) {
             return StringPool.EMPTY;
         }
-        switch (hitResult.getType()) {
-            case BLOCK:
-                break;
-            case ENTITY:
-                break;
-        }
-        return StringPool.EMPTY;
+        return switch (hitResult.getType()) {
+            case BLOCK -> "block";
+            case ENTITY -> "entity";
+            case MISS -> StringPool.EMPTY;
+        };
     }
 
     private static String getHookedEntityType(IContext<FishingHook> context) {

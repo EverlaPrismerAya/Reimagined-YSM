@@ -10,6 +10,14 @@
 
 官方 YSM 客户端暂不能连接 Reimagined YSM 服务端。搭配官方服务器时，请先阅读[兼容性说明](compatibility.md)。
 
+## 从游戏内上传模型
+
+在模型选择界面打开上传页，将 `.ysm` 文件拖入页面。上传成功后服务器会重载模型。默认仅 OP 2 级及以上玩家、单人或局域网主机所有者可以上传。
+
+服主可在服务端 `config/yes_steve_model-common.toml` 中设置 `AllowPlayerModelUpload = true`，允许普通玩家上传；默认 `false`，仅管理员可上传。修改后重新连接以更新上传按钮的可用状态。
+
+脚本模型先上传 `.ysm`，再上传配套的同名 `.rysm` 文件，例如 `example.ysm` 和 `example.rysm`。每次拖入一个文件；`.rysm` 必须与服务器已有的同名模型匹配，重新导出模型后需上传新的配套包。上传页不接受脚本文件夹或单独的 `.js` 文件，每个文件最大 16 MiB。
+
 ## 选择加载方式
 
 | 模式 | 什么时候加载完整模型 | 使用感受 |
@@ -32,11 +40,12 @@
 | --- | --- | --- |
 | `ModelLoadingMode` | 土豆、按页或全量加载 | `POTATO` |
 | `CanSwitchModel` | 允许玩家切换模型 | `true` |
+| `AllowPlayerModelUpload` | 允许普通玩家从上传页上传模型和配套脚本包；关闭时仅管理员可上传 | `false` |
 | `DefaultModelId` / `DefaultModelTexture` | 首次进入时使用的模型与纹理 | 均为 `default` |
 | `ClientNotDisplayModels` | 在选模列表中隐藏指定模型 | 空列表 |
 | `rysmJsSyncEnabled` | 允许转发模型脚本声明同步的数值 | `true` |
 
-`rysmJsSyncEnabled` 需在配置文件中调整，不在管理面板中。
+“普通玩家可上传模型”可在服务端管理面板中修改，描述为“允许无管理员权限玩家上传模型或脚本包”。`rysmJsSyncEnabled` 需在配置文件中调整，不在管理面板中。
 
 下载限速位于同一文件的 `[server_scheduler]` 下：`BandwidthLimit` 为每位玩家的模型下载上限，单位 Mbps，默认 `36`，约合每秒 4.5 MB；范围为 `1–999`。可在服务端管理面板调整，保存后对后续下载分片生效。实际速度仍取决于网络条件。
 

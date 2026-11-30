@@ -126,8 +126,24 @@ Rysm.model('tick', game => {
 | `game.input.bindings(filter)` | 查询快捷键 ID、绑定按键和中文优先的名称 |
 | `game.input.key(id)` | 指定键盘或鼠标按键的状态 |
 | `game.input.binding(id)` | 跟随游戏设置的快捷键状态 |
-| `game.molang(expression)` | 读取 Molang 数值，例如 `'rysmjs.toggle'` |
+| `game.molang(expression)` | 只读查询 Molang，返回字符串、数值、布尔值或 `null`，例如 `'ysm.swinging'` |
 | `game.group(name)` | 获取组变换对象，在 `pose` 中使用 |
+
+`game.molang()` 支持 `query/q`、`variable/v`、`context/c`、`math`、`ysm`、`rysm` 和 `rysmjs`。传入单个查询或只读函数调用；将比较和组合计算写在 JS 中。返回值保留类型，例如字符串可以直接与 `'block'` 比较，布尔值可以直接用于条件判断。赋值、控制流、声音、粒子和其他会改变状态的操作不可使用。
+
+例如，将目标不是方块、主手正在挥动的条件注册为 `rysmjs.tool_attacking`：
+
+```js
+Rysm.model('molang', event => {
+  event.register('tool_attacking', game =>
+    game.molang('ysm.hit_target_type') !== 'block' &&
+    game.molang('ysm.swinging_arm') === 0 &&
+    game.molang('ysm.swinging'),
+    { fallback: 0, sync: true });
+});
+```
+
+动画中使用无参数的 `rysmjs.tool_attacking`，结果为 `1` 或 `0`。以上条件保留“不是方块”的判断；若需要判断正在挖方块，将 `!== 'block'` 改为 `=== 'block'`。`sync: true` 将结果同步给其他玩家。`ysm.hit_target_type` 在指向方块时返回 `'block'`、指向实体时返回 `'entity'`，未命中时返回空字符串。
 
 按键状态包含 `down`（按住）、`pressed`（本 tick 按下）和 `released`（本 tick 松开）。例如：
 
@@ -143,3 +159,5 @@ game.input.binding('key.inventory').pressed;
 玩家速度可通过 `rysm.longitudinal_speed` 和 `rysm.lateral_speed` 查询。前后移动、侧向倾斜和动画切换示例见 [MoLang 动画查询](molang.md)。
 
 完整文件和安装包见[示例模型](examples.md)。
+
+示例模型的 [algorithms.js](../examples/rysmjs/source/all-features/rysm/scripts/algorithms.js) 使用此写法；配套动画读取 `rysmjs.tool_attacking`，控制独立指示块上移和旋转。操作方法见[无参数挥动条件示例](examples.md#无参数挥动条件示例)。

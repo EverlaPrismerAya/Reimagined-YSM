@@ -14,6 +14,14 @@ Rysm.model('molang', event => {
     // 读取已有的只读 Molang 查询，不修改游戏或动画变量。
     event.register('movement', game => game.molang('rysm.longitudinal_speed'), {fallback: 0, sync: true});
 
+    // 将 Molang 只读查询组合为无参数输出；保持“目标不是方块”的条件。
+    // 字符串、手臂编号和布尔值保留类型，sync:true 让旁观玩家看到相同动画。
+    event.register('tool_attacking', game =>
+        game.molang('ysm.hit_target_type') !== 'block' &&
+        game.molang('ysm.swinging_arm') === 0 &&
+        game.molang('ysm.swinging'),
+        {fallback: 0, sync: true});
+
     // 帧动画宏从 1 开始编号。这里每秒产生 1/2/3/4。
     // macro_panel 只有两帧且 macroRepeat:false，超过 2 后保持末帧。
     event.register('frame', game => 1 + Math.floor(game.time.seconds) % 4, {fallback: 1, sync: true});

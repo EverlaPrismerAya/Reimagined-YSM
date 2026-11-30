@@ -7,6 +7,7 @@ import java.util.List;
 
 public class CommonConfig {
     public static ForgeConfigSpec.BooleanValue RYSM_JS_SYNC_ENABLED;
+    public static ForgeConfigSpec.BooleanValue ALLOW_PLAYER_MODEL_UPLOAD;
     public static ForgeConfigSpec.EnumValue<ModelLoadingMode> MODEL_LOADING_MODE;
 
     public static ForgeConfigSpec.IntValue THREAD_COUNT;
@@ -36,6 +37,8 @@ public class CommonConfig {
     private static void defineOptions(ForgeConfigSpec.Builder builder) {
         builder.comment("Relay explicitly synchronized rysmjs Molang outputs between capable clients.");
         RYSM_JS_SYNC_ENABLED = builder.define("rysmJsSyncEnabled", true);
+        builder.comment("Allow non-administrator players to upload shared .ysm models and matching .rysm script packages. When false, only OP level 2+ and the singleplayer/LAN owner may upload.");
+        ALLOW_PLAYER_MODEL_UPLOAD = builder.define("AllowPlayerModelUpload", false);
         builder.comment("The default model ID when a player first enters the game");
         DEFAULT_MODEL_ID = builder.define("DefaultModelId", "default");
         builder.comment("The default model texture when a player first enters the game");

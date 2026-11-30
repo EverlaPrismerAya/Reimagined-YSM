@@ -14,7 +14,7 @@ public record C2SServerConfigPacket(List<String> fields) {
         b.writeVarInt(p.fields.size());for(String field:p.fields)b.writeUtf(field,8192);
     }
     public static C2SServerConfigPacket decode(FriendlyByteBuf b) {
-        int count=b.readVarInt();if(count!=0 && count!=10)throw new IllegalArgumentException("Invalid config field count");
+        int count=b.readVarInt();if(count!=0 && count!=com.elfmcys.yesstevemodel.config.ServerConfigPanel.KEYS.size())throw new IllegalArgumentException("Invalid config field count");
         List<String> fields=new ArrayList<>();for(int i=0;i<count;i++)fields.add(b.readUtf(8192));return new C2SServerConfigPacket(fields);
     }
     public static void handle(C2SServerConfigPacket p,PacketContext c) {

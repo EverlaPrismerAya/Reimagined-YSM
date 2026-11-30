@@ -45,8 +45,14 @@ public final class ModelUploadSession {
         if (serverLimitsKnown && data.length > lastMaxTotalBytes) {
             return "File exceeds server limit (" + formatBytes(lastMaxTotalBytes) + ")";
         }
-        if (!isYsmFile(data)) {
-            return "Invalid file type!";
+        if (modelId.endsWith(".rysm")) {
+            try {
+                net.everla.ysmJsLib.ScriptBundle.read(data);
+            } catch (Exception e) {
+                return "Invalid .rysm script package: " + e.getMessage();
+            }
+        } else if (!isYsmFile(data)) {
+            return "Invalid .ysm model file";
         }
         ModelUploadSession session = new ModelUploadSession(modelId, data);
         instance = session;
