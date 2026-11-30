@@ -14,6 +14,7 @@ Rysm.model('molang', event => {
     // 读取已有的只读 Molang 查询，不修改游戏或动画变量。
     event.register('movement', game => game.molang('rysm.longitudinal_speed'), {fallback: 0, sync: true});
 
+    // tool_attacking 示例原作者：苏瑞铃。
     // 将 Molang 只读查询组合为无参数输出；保持“目标不是方块”的条件。
     // 字符串、手臂编号和布尔值保留类型，sync:true 让旁观玩家看到相同动画。
     event.register('tool_attacking', game =>

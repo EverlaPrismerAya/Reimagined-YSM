@@ -125,6 +125,8 @@ node blockbench/reimagined_ysm_physics_groups.test.cjs
 
 ## 测试 Molang 转为无参数 JS 输出
 
+`tool_attacking` 示例原作者：苏瑞铃。
+
 `algorithms.js` 将以下条件注册为无参数的 `rysmjs.tool_attacking`：
 
 ```molang
