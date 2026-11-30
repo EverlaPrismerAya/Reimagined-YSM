@@ -51,9 +51,8 @@
 
 1. 安装[编辑器插件](blockbench.md)。
 2. 导入示例的 [models/main.json](../examples/rysmjs/source/all-features/models/main.json)，保存为同目录下的 `main.bbmodel`。
-3. 打开 JavaScript 编辑器，查看独立脚本。
-4. 如需练习表单设置，选择组并编辑属性。避免与原手写脚本重复设置同类效果。
-5. 保存并在游戏中查看结果。
+3. 打开 JavaScript 编辑器，创建或编辑独立脚本。blockbench自动生成的脚本无法编辑。
+4. 保存并在游戏中查看结果。
 
 更多部件说明见[示例自述文件](../examples/rysmjs/README.md)。示例几何、普通贴图与自定义星空贴图使用 CC0-1.0。
 
