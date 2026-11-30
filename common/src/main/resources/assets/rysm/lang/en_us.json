@@ -518,6 +518,8 @@
   "gui.yes_steve_model.server_config.notice": "Threads: restart. Per-player download limit: live. Timeout/sound options: storage only.",
   "gui.yes_steve_model.server_config.ModelLoadingMode": "Model loading mode",
   "gui.yes_steve_model.server_config.CanSwitchModel": "Allow model switching",
+  "gui.yes_steve_model.server_config.AllowPlayerModelUpload": "Allow regular players to upload models",
+  "gui.yes_steve_model.server_config.AllowPlayerModelUpload.desc": "Allow players without administrator permissions to upload models or script packages",
   "gui.yes_steve_model.server_config.DefaultModelId": "Default model ID",
   "gui.yes_steve_model.server_config.DefaultModelTexture": "Default texture ID",
   "gui.yes_steve_model.server_config.ClientNotDisplayModels": "Hidden models (comma separated)",

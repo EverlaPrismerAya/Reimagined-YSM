@@ -424,7 +424,7 @@ public class PlayerModelScreen extends Screen implements IGuiWidget {
             Minecraft.getInstance().setScreen(new ModelUploadScreen(this));
         });
         uploadButton.active = canUpload;
-        uploadButton.setTooltipLines(java.util.Collections.singletonList(Component.literal(canUpload ? "Upload model to server" : "Server has uploads disabled, or this is not a Reimagined YSM server")));
+        uploadButton.setTooltipLines(java.util.Collections.singletonList(Component.literal(canUpload ? "Upload model or script package to server" : "No upload permission, or this is not a Reimagined YSM server")));
         addRenderableWidget(uploadButton);
         addRenderableWidget(new IconButton(this.guiLeft + 357, this.guiTop + 5, 18, 18, 80, 0, button9 -> {
             Minecraft.getInstance().setScreen(new OpenModelFolderScreen(this));

@@ -122,3 +122,31 @@ node blockbench/reimagined_ysm_physics_groups.test.cjs
 ## 资源许可
 
 此示例的几何、普通贴图和自定义星空贴图使用 CC0-1.0。
+
+## 测试 Molang 转为无参数 JS 输出
+
+`algorithms.js` 将以下条件注册为无参数的 `rysmjs.tool_attacking`：
+
+```molang
+ysm.hit_target_type != 'block' && ysm.swinging_arm == 0 && ysm.swinging
+```
+
+```js
+Rysm.model('molang', event => {
+  event.register('tool_attacking', game =>
+    game.molang('ysm.hit_target_type') !== 'block' &&
+    game.molang('ysm.swinging_arm') === 0 &&
+    game.molang('ysm.swinging'),
+    {fallback: 0, sync: true});
+});
+```
+
+第二排最右侧新增的 `tool_attacking_indicator` 由 `idle` 动画控制：Y 位移为 `rysmjs.tool_attacking * 4`，Z 旋转为 `rysmjs.tool_attacking * 45`。无需按键启用；在第三人称下观察。
+
+| 操作 | 指示块预期效果 |
+| --- | --- |
+| 主手对空气或实体挥动 | 挥动期间上移 4 个模型像素并旋转 45° |
+| 指向方块挥动或挖掘 | 保持原位 |
+| 停止挥动或仅副手挥动 | 保持原位 |
+
+这里判断的是“不是方块”，并不要求持有工具，也不代表挖矿。若要检测方块目标，将 `!== 'block'` 改为 `=== 'block'`。`sync: true` 让其他玩家读取模型所属玩家的判断结果。

@@ -52,3 +52,11 @@
 5. 保存并在游戏中查看结果。
 
 示例使用手写脚本，不会自动将所有效果转换为表单设置。更多部件说明见[示例自述文件](../examples/rysmjs/README.md)。示例几何、普通贴图与自定义星空贴图使用 CC0-1.0。
+
+## 无参数挥动条件示例
+
+示例的 [algorithms.js](../examples/rysmjs/source/all-features/rysm/scripts/algorithms.js) 注册 `rysmjs.tool_attacking`，将“目标不是方块、主手正在挥动”的 Molang 条件放在 JS 中组合。动画直接读取该名称，不需要传入参数。
+
+切换到第三人称，观察第二排最右侧的 `tool_attacking_indicator`：主手对空气或实体挥动时，指示块上移 4 个模型像素并旋转 45°；指向方块挥动、停止挥动或仅副手挥动时保持原位。效果仅持续于挥动状态，测试时可反复挥动观察。
+
+这个条件不要求持有工具，也不判断正在挖矿。查询使用 `sync: true`，在支持同步的服务器上，旁观玩家也能看到所属玩家触发的效果。源码模型与导出的 `.ysm`、`.rysm` 均包含此示例。注册写法见[脚本速查](scripting.md#game-速查)。

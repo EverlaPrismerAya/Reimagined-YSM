@@ -700,6 +700,33 @@
             -2,
             5
           ]
+        },
+        {
+          "name": "tool_attacking_indicator",
+          "parent": "Body",
+          "pivot": [
+            10,
+            -2,
+            -6
+          ],
+          "cubes": [
+            {
+              "origin": [
+                9,
+                -3,
+                -7
+              ],
+              "size": [
+                2,
+                2,
+                2
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            }
+          ]
         }
       ]
     }

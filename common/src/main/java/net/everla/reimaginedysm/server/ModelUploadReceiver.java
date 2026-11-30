@@ -15,7 +15,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** One bounded sequential upload per administrator. Disk validation/reload never blocks the game tick. */
+/** One bounded sequential upload per permitted player. Disk validation/reload never blocks the game tick. */
 public final class ModelUploadReceiver {
     public static final int LIMIT = 16 * 1024 * 1024, CHUNK = 32_000;
     private static final Map<UUID, Upload> uploads = new ConcurrentHashMap<>();
@@ -31,10 +31,19 @@ public final class ModelUploadReceiver {
         Upload(C2SModelUploadStartPacket packet) { modelId = packet.modelId(); hash = packet.sha256(); size = packet.totalBytes(); }
     }
     public static boolean allowed(ServerPlayer player) {
-        return player.hasPermissions(2) || player.getServer().isSingleplayerOwner(player.getGameProfile());
+        return com.elfmcys.yesstevemodel.config.CommonConfig.ALLOW_PLAYER_MODEL_UPLOAD.get()
+                || player.hasPermissions(2) || player.getServer().isSingleplayerOwner(player.getGameProfile());
+    }
+    static void validateScriptPackage(byte[] bytes, Path model) throws java.io.IOException {
+        var bundle = net.everla.ysmJsLib.ScriptBundle.read(bytes);
+        net.everla.ysmJsLib.ScriptDeclarations.read(net.everla.ysmJsLib.ScriptSyntaxMigration.upgrade(bundle));
+        String expected = bundle.manifest().get("modelSha256").getAsString();
+        if (!Files.isRegularFile(model)) throw new IllegalArgumentException("Upload the matching .ysm model first");
+        if (!expected.equals(DigestUtil.sha256Hex(Files.readAllBytes(model))))
+            throw new IllegalArgumentException("Script package does not match the uploaded .ysm model");
     }
     public static Path target(String id) {
-        String name = id.endsWith(".ysm") ? id : id + ".ysm";
+        String name = id.endsWith(".ysm") || id.endsWith(".rysm") ? id : id + ".ysm";
         if (name.length() > 200 || !name.matches("[a-zA-Z0-9_./-]+") || name.contains("..") || name.startsWith("/")
                 || name.startsWith("client/") || name.contains("//")) throw new IllegalArgumentException("Invalid upload model id");
         Path root = ServerModelManager.CUSTOM.toAbsolutePath().normalize();
@@ -73,13 +82,18 @@ public final class ModelUploadReceiver {
         io.execute(() -> {
             try {
                 if (!DigestUtil.sha256Hex(bytes).equals(upload.hash)) throw new IllegalArgumentException("Upload checksum mismatch");
-                int crypto = YesModelUtils.getYsmCryptoVersion(bytes);
-                if (crypto == 1 || crypto == 2) {
-                    try (var reader = new YSMFolderDeserializer(YesModelUtils.input(bytes))) { reader.deserialize(); }
-                } else {
-                    try (var reader = new YSMBinaryDeserializer(YsmCrypt.decryptYsmFile(bytes))) { reader.deserializeKeepOpen(); }
-                }
                 Path target = target(upload.modelId);
+                if (target.toString().endsWith(".rysm")) {
+                    Path model = target.resolveSibling(target.getFileName().toString().replaceFirst("\\.rysm$", ".ysm"));
+                    validateScriptPackage(bytes, model);
+                } else {
+                    int crypto = YesModelUtils.getYsmCryptoVersion(bytes);
+                    if (crypto == 1 || crypto == 2) {
+                        try (var reader = new YSMFolderDeserializer(YesModelUtils.input(bytes))) { reader.deserialize(); }
+                    } else {
+                        try (var reader = new YSMBinaryDeserializer(YsmCrypt.decryptYsmFile(bytes))) { reader.deserializeKeepOpen(); }
+                    }
+                }
                 Files.createDirectories(target.getParent());
                 Path temp = Files.createTempFile(target.getParent(), ".upload-", ".tmp");
                 try { Files.write(temp, bytes); Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING); }

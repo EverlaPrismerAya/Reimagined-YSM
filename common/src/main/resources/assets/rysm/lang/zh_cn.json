@@ -518,6 +518,8 @@
   "gui.yes_steve_model.server_config.notice": "线程数重启生效；每人下载限速即时生效；超时/音效项目前仅保存",
   "gui.yes_steve_model.server_config.ModelLoadingMode": "模型加载模式",
   "gui.yes_steve_model.server_config.CanSwitchModel": "允许切换模型",
+  "gui.yes_steve_model.server_config.AllowPlayerModelUpload": "普通玩家可上传模型",
+  "gui.yes_steve_model.server_config.AllowPlayerModelUpload.desc": "允许无管理员权限玩家上传模型或脚本包",
   "gui.yes_steve_model.server_config.DefaultModelId": "默认模型 ID",
   "gui.yes_steve_model.server_config.DefaultModelTexture": "默认纹理 ID",
   "gui.yes_steve_model.server_config.ClientNotDisplayModels": "隐藏模型（逗号分隔）",

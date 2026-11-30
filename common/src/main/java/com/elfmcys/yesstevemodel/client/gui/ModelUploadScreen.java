@@ -61,8 +61,9 @@ public class ModelUploadScreen extends Screen implements ModelUploadSession.List
         this.lastFlashTime = Util.getMillis();
         Path path = paths.get(0);
         String fileName = path.getFileName().toString();
-        if (!fileName.toLowerCase().endsWith(".ysm")) {
-            this.error = "Invalid file type, expected .ysm";
+        String lowerName = fileName.toLowerCase(java.util.Locale.ROOT);
+        if (!lowerName.endsWith(".ysm") && !lowerName.endsWith(".rysm")) {
+            this.error = "Invalid file type, expected .ysm or .rysm";
             return;
         }
         ModelUploadSession existing = ModelUploadSession.getInstance();
@@ -72,14 +73,19 @@ public class ModelUploadScreen extends Screen implements ModelUploadSession.List
         }
         byte[] data;
         try {
+            if (Files.size(path) > ModelUploadSession.getLastMaxTotalBytes()) {
+                this.error = "File exceeds server upload limit";
+                return;
+            }
             data = Files.readAllBytes(path);
         } catch (IOException e) {
             this.error = "Failed to read file: " + e.getMessage();
             return;
         }
-        String stem = fileName.substring(0, fileName.length() - 4);
-        String modelId = stem.toLowerCase();
-        if (modelId.isEmpty()) {
+        int extension = lowerName.lastIndexOf('.');
+        String stem = lowerName.substring(0, extension);
+        String modelId = lowerName;
+        if (stem.isEmpty()) {
             this.error = "Cannot derive a valid model id from filename: " + stem;
             return;
         }
@@ -126,8 +132,8 @@ public class ModelUploadScreen extends Screen implements ModelUploadSession.List
     }
 
     private void renderEmptyState(GuiGraphics guiGraphics) {
-        MutableComponent main = Component.literal("Drag a YSM file into this window").withStyle(ChatFormatting.WHITE);
-        MutableComponent sub = Component.literal("Require standalone ysm model file.").withStyle(ChatFormatting.GRAY);
+        MutableComponent main = Component.literal("Drag a .ysm or .rysm file here").withStyle(ChatFormatting.WHITE);
+        MutableComponent sub = Component.literal("Upload .ysm first, then its matching same-name .rysm package.").withStyle(ChatFormatting.GRAY);
         int cx = this.width / 2;
         int cy = this.height / 2;
         guiGraphics.pose().pushPose();

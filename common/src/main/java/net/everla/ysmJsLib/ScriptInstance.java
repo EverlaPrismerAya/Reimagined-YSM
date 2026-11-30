@@ -14,8 +14,21 @@ import java.util.*;
 
 public final class ScriptInstance {
     private static final java.util.regex.Pattern QUERY=java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*(?:\\([^;{}]*\\))?");
-    private static final java.util.regex.Pattern NAMESPACE=java.util.regex.Pattern.compile("(?:q|query|math|v|variable|c|context|rysmjs)\\..*");
-    private static final java.util.regex.Pattern MUTATING=java.util.regex.Pattern.compile("(?s).*(?:[=;{}]|\\+\\+|--|\\b(?:fn|ctrl|loop|for_each)\\b).*");
+    private static final java.util.regex.Pattern NAMESPACE=java.util.regex.Pattern.compile("(?:q|query|math|v|variable|c|context|rysmjs|ysm|rysm)\\..*");
+    private static final java.util.regex.Pattern MUTATING=java.util.regex.Pattern.compile("(?is).*(?:[=;{}]|\\+\\+|--|\\b(?:fn|ctrl|loop|for_each)\\b).*");
+    // MoLang also invokes functions without parentheses and ignores identifier case.
+    private static final java.util.regex.Pattern YSM_MUTATING=java.util.regex.Pattern.compile("(?i)\\bysm\\s*\\.\\s*(?:dump_equipped_item|dump_relative_block|dump_mods|dump_effects|dump_biome|first_order|second_order|particle|abs_particle|play_sound|stop_sound|stop_all_sounds|sync|defer)\\b");
+
+    static void validateMolangQuery(String text) {
+        if(!QUERY.matcher(text).matches() || !NAMESPACE.matcher(text).matches() || MUTATING.matcher(text).matches() || YSM_MUTATING.matcher(text).find())
+            throw new IllegalArgumentException("Only read-only Molang queries are permitted");
+    }
+
+    static Object molangResult(Object value) {
+        if(value instanceof com.elfmcys.yesstevemodel.molang.parser.ast.StringExpression text)return text.getName();
+        if(value==null || value instanceof String || value instanceof Number || value instanceof Boolean)return value;
+        throw new IllegalArgumentException("Molang queries must return a string, number, boolean or null");
+    }
     public final ScriptRuntime runtime;
     private final AnimatedGeoModel model;
     private long tick=Long.MIN_VALUE;
@@ -118,9 +131,9 @@ public final class ScriptInstance {
             String text=Context.toString(args[0]);if(text.length()>4096)throw new IllegalArgumentException("Molang bridge limit");
             var value=expressions.computeIfAbsent(text,s->{
                 if(expressions.size()>=256)throw new IllegalArgumentException("Molang bridge limit");
-                if(!QUERY.matcher(s).matches() || !NAMESPACE.matcher(s).matches() || MUTATING.matcher(s).matches())throw new IllegalArgumentException("Only read-only Molang queries are permitted");
+                validateMolangQuery(s);
                 return GeckoLibCache.getMolangParser().parseExpression(s,false);
-            });return (double)value.evalAsFloat(ExpressionEvaluator.evaluator(lastContext));
+            });return molangResult(value.evalSafe(ExpressionEvaluator.evaluator(lastContext)));
         });
         runtime.define(out,"group",args->{
             if(!pose)throw new IllegalArgumentException("Group transforms are only available in Rysm.model('pose', callback)");

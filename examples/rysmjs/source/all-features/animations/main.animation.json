@@ -18,6 +18,18 @@
             "rysmjs.health_ratio() * 2",
             0
           ]
+        },
+        "tool_attacking_indicator": {
+          "position": [
+            0,
+            "rysmjs.tool_attacking * 4",
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            "rysmjs.tool_attacking * 45"
+          ]
         }
       }
     }

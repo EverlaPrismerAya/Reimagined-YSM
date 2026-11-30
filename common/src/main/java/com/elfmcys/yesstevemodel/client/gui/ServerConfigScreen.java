@@ -43,7 +43,10 @@ public final class ServerConfigScreen {
     private <T> Option<T> option(int index, Function<String,T> parse) {
         return new Option<T>(ServerConfigPanel.KEYS.get(index), () -> parse.apply(fields.get(index)), value -> {}) {
             @Override public Component getLabel() { return text(ServerConfigPanel.KEYS.get(index)); }
-            @Override public Component getDescription() { return text(status).copy().append("\n").append(text("notice")); }
+            @Override public Component getDescription() {
+                Component description = index == 2 ? text(ServerConfigPanel.KEYS.get(index) + ".desc") : text(status);
+                return description.copy().append("\n").append(text("notice"));
+            }
         };
     }
     public OptionGroup group() {
@@ -67,10 +70,10 @@ public final class ServerConfigScreen {
                         return Component.translatable("gui.yes_steve_model.config.model_loading_mode."+value.name().toLowerCase(Locale.ROOT));
                     }
                 };
-            } else if (i==1 || i==8) {
+            } else if (i==1 || i==2 || i==9) {
                 row=new BooleanOptionRow(0,0,0,24,option(i,Boolean::parseBoolean));
             } else {
-                row=new TextRow(option(i,Function.identity()),i==4?8192:512);
+                row=new TextRow(option(i,Function.identity()),i==5?8192:512);
             }
             row.active=editable && !waiting;
             rows.add(row);

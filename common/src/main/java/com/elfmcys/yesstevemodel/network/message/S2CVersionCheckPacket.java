@@ -16,9 +16,11 @@ public class S2CVersionCheckPacket {
 
     private final String version;
     private final boolean supportsModelSyncFragments;
+    private boolean allowUpload;
 
-    public S2CVersionCheckPacket() {
+    public S2CVersionCheckPacket(net.minecraft.server.level.ServerPlayer player) {
         this(NetworkHandler.VERSION, true);
+        this.allowUpload = net.everla.reimaginedysm.server.ModelUploadReceiver.allowed(player);
     }
 
     private S2CVersionCheckPacket(String version, boolean supportsModelSyncFragments) {
@@ -48,7 +50,7 @@ public class S2CVersionCheckPacket {
         buf.writeUtf(message.version);
         if (message.supportsModelSyncFragments) {
             buf.writeUtf(MODEL_SYNC_FRAGMENT_BRAND);
-            buf.writeBoolean(true);
+            buf.writeBoolean(message.allowUpload);
             buf.writeBoolean(true);
             buf.writeBoolean(true);
         }

@@ -11,7 +11,7 @@ public record S2CServerConfigPacket(boolean allowed,List<String> fields,String r
         b.writeBoolean(p.allowed);b.writeVarInt(p.fields.size());for(String field:p.fields)b.writeUtf(field,8192);b.writeUtf(p.result,32);
     }
     public static S2CServerConfigPacket decode(FriendlyByteBuf b) {
-        boolean allowed=b.readBoolean();int count=b.readVarInt();if(count!=0 && count!=10)throw new IllegalArgumentException("Invalid config field count");
+        boolean allowed=b.readBoolean();int count=b.readVarInt();if(count!=0 && count!=com.elfmcys.yesstevemodel.config.ServerConfigPanel.KEYS.size())throw new IllegalArgumentException("Invalid config field count");
         List<String> fields=new ArrayList<>();for(int i=0;i<count;i++)fields.add(b.readUtf(8192));return new S2CServerConfigPacket(allowed,fields,b.readUtf(32));
     }
     public static void handle(S2CServerConfigPacket p,PacketContext c) {
