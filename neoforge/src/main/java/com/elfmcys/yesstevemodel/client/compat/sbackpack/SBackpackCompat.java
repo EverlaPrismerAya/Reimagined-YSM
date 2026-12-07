@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 public class SBackpackCompat {
-    private static final ArtifactVersion MIN_VERSION = new DefaultArtifactVersion("3.24.25");
+    private static final ArtifactVersion MIN_VERSION = new DefaultArtifactVersion("3.25.30");
     private static final String MOD_ID = "sophisticatedbackpacks";
 
     private static boolean IS_LOADED;

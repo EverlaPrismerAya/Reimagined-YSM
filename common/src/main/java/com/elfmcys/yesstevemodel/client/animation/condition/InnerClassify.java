@@ -27,6 +27,9 @@ public class InnerClassify {
         if ((item instanceof SwordItem) || itemStack.is(ItemTagsConstants.SWORDS)) {
             return "sword";
         }
+        if ((item instanceof MaceItem) || itemStack.is(ItemTagsConstants.MACE)) {
+            return "mace";
+        }
         if (TouhouLittleMaidCompat.isMaidItem(item)) {
             return "gohei";
         }

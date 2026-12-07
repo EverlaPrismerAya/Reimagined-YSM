@@ -18,6 +18,8 @@ public class ItemTagsConstants {
 
     public static final TagKey<Item> SWORDS = createTag("swords");
 
+    public static final TagKey<Item> MACE = createTag("mace");
+
     public static final TagKey<Item> THROWABLE_POTION = createTag("throwable_potion");
 
     public static final TagKey<Item> BOWS = createTag("bows");
@@ -33,6 +35,6 @@ public class ItemTagsConstants {
     public static final TagKey<Item> SLASHBLADE = createTag("slashblade");
 
     private static TagKey<Item> createTag(String str) {
-        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.RESOURCE_NAMESPACE, str));
+        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(net.everla.ysmCompactLayer.YsmIdentity.DATA_NAMESPACE, str));
     }
 }
