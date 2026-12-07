@@ -53,6 +53,12 @@ Forge 版可为以下饰品添加模型定位组。定位组的枢轴、旋转�
 
 1.21 NeoForge 构建也提供秘法法术兼容。
 
+## NeoForge 1.21.1 越肩持枪
+
+同时使用 TaCZ 与 Shoulder Surfing 时，如需准星随目标位置变化，请退出游戏，在 `config/shouldersurfing-client.toml` 的 `[crosshair]` 下设置 `crosshair_type = "ADAPTIVE"`。此模式按所持物品启用动态准星，TaCZ 枪械无需手工逐项加入物品列表。
+
+`STATIC` 为固定准星模式，不会启用动态准星；希望始终使用动态准星时可选择 `DYNAMIC`。
+
 ## Fabric 1.21.1 联动
 
 请安装对应的 Fabric 1.21.1 版本及模组自身所需的依赖。联动模组均需另行安装。Fabric Loader 版本须满足所安装联动模组自身的要求；部分新版需要比 RYSM 最低要求更新的 Loader。

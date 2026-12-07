@@ -85,6 +85,7 @@ public abstract class GeoReplacedEntityRenderer<TEntity extends LivingEntity, T 
     }
 
     public void renderEntityWithTexture(T t, @Nullable ResourceLocation resourceLocation, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight) {
+        net.everla.reimaginedysm.gpu.RenderMetrics.add("entityRenderCalls", 1);
         Direction bedOrientation;
         boolean fireRenderEvents = !ModelPreviewRenderer.isPreview();
         if (fireRenderEvents && RenderLivingBridge.firePre(t.getEntity(), this, partialTick, poseStack, multiBufferSource, packedLight)) {
@@ -108,37 +109,41 @@ public abstract class GeoReplacedEntityRenderer<TEntity extends LivingEntity, T 
                 this.dispatchedMat.set(poseStack.last().pose());
                 setCurrentModelRenderCycle(EModelRenderCycle.INITIAL);
                 poseStack.pushPose();
-                if (entity.getPose() == Pose.SLEEPING && (bedOrientation = entity.getBedOrientation()) != null) {
-                    float eyeHeight = entity.getEyeHeight(Pose.STANDING) - 0.1f;
-                    poseStack.translate((-bedOrientation.getStepX()) * eyeHeight, 0.0f, (-bedOrientation.getStepZ()) * eyeHeight);
+                try {
+                    if (entity.getPose() == Pose.SLEEPING && (bedOrientation = entity.getBedOrientation()) != null) {
+                        float eyeHeight = entity.getEyeHeight(Pose.STANDING) - 0.1f;
+                        poseStack.translate((-bedOrientation.getStepX()) * eyeHeight, 0.0f, (-bedOrientation.getStepZ()) * eyeHeight);
+                    }
+                    setupRotations(entity, poseStack, modelData.lerpedAge, modelData.lerpBodyRot, partialTick);
+                    if (t.getEntity().getVehicle() != null) {
+                        VehicleCapability.get(t.getEntity().getVehicle()).ifPresent(cap -> {
+                            Vector3f vector3f = cap.getExpressionOffset();
+                            if (vector3f != null) {
+                                poseStack.mulPose(new Quaternionf().rotateZYX(vector3f.z, 0.0f, vector3f.x).invert());
+                            }
+                        });
+                    }
+                    preRenderCallback(entity, poseStack, partialTick);
+                    poseStack.translate(0.0f, 0.01f, 0.0f);
+                    AnimatedGeoModel animatedGeoModel = t.getCurrentModel();
+                    int textureIndex = resourceLocation == null ? t.getTextureIndex() : 0;
+                    float cameraAlpha = net.everla.reimaginedysm.compat.shouldersurfing.ShoulderSurfingCompat.getCameraEntityAlpha(entity);
+                    RenderType renderType = getRenderType(resourceLocation == null ? t.getTextureLocation() : resourceLocation, isBodyVisible(entity) && !entity.isInvisibleTo(minecraft.player), minecraft.shouldEntityAppearGlowing(entity), cameraAlpha < 1.0f || t.getCurrentModel().getGeoModel().isTranslucentTexture(textureIndex));
+                    boolean useExtraPlayer = t.isRenderLayersFirst();
+                    Color color = getRenderColor(t, partialTick, poseStack, multiBufferSource, null, packedLight);
+                    renderWithBone(animatedGeoModel, t, partialTick, poseStack, multiBufferSource, null, packedLight, packOverlayCoords(entity, getHurtOverlayProgress(entity, partialTick)), color.getRed() / 255.0f, color.getGreen() / 255.0f, color.getBlue() / 255.0f, color.getAlpha() / 255.0f * cameraAlpha);
+                    if (useExtraPlayer && !entity.isSpectator()) {
+                        render(t, partialTick, poseStack, multiBufferSource, packedLight, event, modelData);
+                    }
+                    if (renderType != null) {
+                        renderWithBoneAndRenderType(animatedGeoModel, t, partialTick, renderType, poseStack, multiBufferSource, textureIndex, null, packedLight, packOverlayCoords(entity, getHurtOverlayProgress(entity, partialTick)), color.getRed() / 255.0f, color.getGreen() / 255.0f, color.getBlue() / 255.0f, color.getAlpha() / 255.0f * cameraAlpha);
+                    }
+                    if (!useExtraPlayer && !entity.isSpectator()) {
+                        render(t, partialTick, poseStack, multiBufferSource, packedLight, event, modelData);
+                    }
+                } finally {
+                    poseStack.popPose();
                 }
-                setupRotations(entity, poseStack, modelData.lerpedAge, modelData.lerpBodyRot, partialTick);
-                if (t.getEntity().getVehicle() != null) {
-                    VehicleCapability.get(t.getEntity().getVehicle()).ifPresent(cap -> {
-                        Vector3f vector3f = cap.getExpressionOffset();
-                        if (vector3f != null) {
-                            poseStack.mulPose(new Quaternionf().rotateZYX(vector3f.z, 0.0f, vector3f.x).invert());
-                        }
-                    });
-                }
-                preRenderCallback(entity, poseStack, partialTick);
-                poseStack.translate(0.0f, 0.01f, 0.0f);
-                AnimatedGeoModel animatedGeoModel = t.getCurrentModel();
-                int textureIndex = resourceLocation == null ? t.getTextureIndex() : 0;
-                RenderType renderType = getRenderType(resourceLocation == null ? t.getTextureLocation() : resourceLocation, isBodyVisible(entity) && !entity.isInvisibleTo(minecraft.player), minecraft.shouldEntityAppearGlowing(entity), t.getCurrentModel().getGeoModel().isTranslucentTexture(textureIndex));
-                boolean useExtraPlayer = t.isRenderLayersFirst();
-                Color color = getRenderColor(t, partialTick, poseStack, multiBufferSource, null, packedLight);
-                renderWithBone(animatedGeoModel, t, partialTick, poseStack, multiBufferSource, null, packedLight, packOverlayCoords(entity, getHurtOverlayProgress(entity, partialTick)), color.getRed() / 255.0f, color.getGreen() / 255.0f, color.getBlue() / 255.0f, color.getAlpha() / 255.0f);
-                if (useExtraPlayer && !entity.isSpectator()) {
-                    render(t, partialTick, poseStack, multiBufferSource, packedLight, event, modelData);
-                }
-                if (renderType != null) {
-                    renderWithBoneAndRenderType(animatedGeoModel, t, partialTick, renderType, poseStack, multiBufferSource, textureIndex, null, packedLight, packOverlayCoords(entity, getHurtOverlayProgress(entity, partialTick)), color.getRed() / 255.0f, color.getGreen() / 255.0f, color.getBlue() / 255.0f, color.getAlpha() / 255.0f);
-                }
-                if (!useExtraPlayer && !entity.isSpectator()) {
-                    render(t, partialTick, poseStack, multiBufferSource, packedLight, event, modelData);
-                }
-                poseStack.popPose();
             }
         } finally {
             if (head != null) head.setHidden(headHidden, childrenHidden);

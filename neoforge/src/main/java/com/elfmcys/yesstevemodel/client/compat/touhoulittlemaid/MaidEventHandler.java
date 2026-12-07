@@ -1,7 +1,6 @@
 package com.elfmcys.yesstevemodel.client.compat.touhoulittlemaid;
 
 import com.elfmcys.yesstevemodel.client.compat.touhoulittlemaid.capability.MaidCapabilityProvider;
-import com.elfmcys.yesstevemodel.client.compat.touhoulittlemaid.event.ClientDistChecker;
 
 import com.elfmcys.yesstevemodel.client.compat.touhoulittlemaid.event.MaidClientTickEvent;
 import com.elfmcys.yesstevemodel.client.compat.touhoulittlemaid.event.MaidScreenEvent;
@@ -26,7 +25,6 @@ public class MaidEventHandler {
         NeoForge.EVENT_BUS.register(new MaidScreenEvent());
         
         NeoForge.EVENT_BUS.register(new MaidClientTickEvent());
-        NeoForge.EVENT_BUS.register(new ClientDistChecker());
     }
 
     public static void registerMaidRenderer() {

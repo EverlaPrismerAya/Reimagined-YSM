@@ -33,6 +33,12 @@ public class ReplacePlayerRenderEvent {
         boolean[] cancelled = {false};
         PlayerCapability.get(entity).ifPresent(cap -> {
             if (cap.isModelActive()) {
+                // Cancel the world body, not TaCZ's separate first-person arm draws.
+                if (CameraUtil.isFirstPersonCamera(entity)
+                        && net.everla.reimaginedysm.compat.gun.tacz.TacCompat.isGunItem(entity.getMainHandItem())) {
+                    cancelled[0] = true;
+                    return;
+                }
                 if (!CameraUtil.isFirstPerson(cap)
                         || FirstPersonCompat.isFirstPersonActive()
                         || RealCameraCompat.isActive()

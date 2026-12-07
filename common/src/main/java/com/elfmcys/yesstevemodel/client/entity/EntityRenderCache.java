@@ -22,6 +22,7 @@ public class EntityRenderCache {
     }
 
     public static void tick(float partialTick) {
+        net.everla.reimaginedysm.gpu.RenderMetrics.add("animationUpdatePasses", 1);
         if (Minecraft.getInstance().player == null) {
             return;
         }

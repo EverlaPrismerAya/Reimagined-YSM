@@ -41,11 +41,12 @@ public class NativeModelRenderer {
     static boolean isGpuPass(boolean firstPersonBody) {
         // FirstPerson still renders a world body, with physics and head hiding,
         // but must submit its vertices through Minecraft's buffered CPU path.
-        return !isPreview() && !firstPersonBody;
+        return !isPreview() && !firstPersonBody && !net.everla.reimaginedysm.compat.shouldersurfing.ShoulderSurfingCompat.isCameraEntityRender();
     }
 
     static boolean isGpuPass(boolean firstPersonBody, boolean globally) {
-        return !isPreview() && (globally || !firstPersonBody);
+        return !isPreview() && (globally || !firstPersonBody)
+                && !net.everla.reimaginedysm.compat.shouldersurfing.ShoulderSurfingCompat.isCameraEntityRender();
     }
 
     static boolean isGpuBuffer(VertexConsumer buffer, float alpha) {

@@ -47,11 +47,14 @@ public class TacCompat {
         binding.livingEntityVar("tac_fire_mode", ctx -> StringPool.EMPTY);
     }
 
-    public static void applyItemTransform(ItemStack stack, AnimatedGeoModel model, LivingEntity entity, PoseStack poseStack, int packedLightIn, float partialTicks) {
+    public static void applyItemTransform(ItemStack stack, AnimatedGeoModel model, LivingEntity entity, PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffers, int packedLightIn, float partialTicks) {
         if (isLoaded() && TacAnimHandler.isTaczGunItem(stack)) {
             poseStack.pushPose();
-            TacAnimHandler.applyTaczGunTransform(stack, model, entity, poseStack, packedLightIn, partialTicks);
-            poseStack.popPose();
+            try {
+                TacAnimHandler.applyTaczGunTransform(stack, model, entity, poseStack, buffers, packedLightIn, partialTicks);
+            } finally {
+                poseStack.popPose();
+            }
         }
     }
 
@@ -97,6 +100,10 @@ public class TacCompat {
             return TacAnimHandler.getTaczGunTexture(stack);
         }
         return null;
+    }
+
+    public static boolean isGunItem(ItemStack stack) {
+        return isLoaded() && TacAnimHandler.isTaczGunItem(stack);
     }
 
     public static boolean isLoaded() {

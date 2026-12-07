@@ -52,7 +52,7 @@ public class TacAnimHandler {
         return false;
     }
 
-    public static void applyTaczGunTransform(ItemStack stack, AnimatedGeoModel model, LivingEntity entity, PoseStack poseStack, int packedLightIn, float partialTicks) {
+    public static void applyTaczGunTransform(ItemStack stack, AnimatedGeoModel model, LivingEntity entity, PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffers, int packedLightIn, float partialTicks) {
         IGun iGunOrNull = IGun.getIGunOrNull(stack);
         if (iGunOrNull == null) {
             return;
@@ -66,13 +66,13 @@ public class TacAnimHandler {
                 poseStack.scale(0.65f, 0.65f, 0.65f);
                 poseStack.mulPose(Axis.YP.rotationDegrees(-90.0f));
                 poseStack.mulPose(Axis.ZP.rotationDegrees(90.0f));
-                itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, packedLightIn, OverlayTexture.NO_OVERLAY, poseStack, Minecraft.getInstance().renderBuffers().bufferSource(), entity.level(), entity.getId());
+                itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, packedLightIn, OverlayTexture.NO_OVERLAY, poseStack, buffers, entity.level(), entity.getId());
             }
             if (!isGunType(type, GunTabType.PISTOL) && !model.tacRifleBones().isEmpty()) {
                 RenderUtils.prepMatrixForLocator(poseStack, model.tacRifleBones());
                 poseStack.scale(0.65f, 0.65f, 0.65f);
                 poseStack.mulPose(Axis.YP.rotationDegrees(-180.0f));
-                itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, packedLightIn, OverlayTexture.NO_OVERLAY, poseStack, Minecraft.getInstance().renderBuffers().bufferSource(), entity.level(), entity.getId());
+                itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, packedLightIn, OverlayTexture.NO_OVERLAY, poseStack, buffers, entity.level(), entity.getId());
             }
         });
     }
@@ -158,16 +158,20 @@ public class TacAnimHandler {
         return PlayState.CONTINUE;
     }
 
+    private static final java.util.ArrayDeque<boolean[]> selfRenderStates = new java.util.ArrayDeque<>();
+
     public static void handleTaczSound(LivingEntity entity) {
-        if (entity.equals(Minecraft.getInstance().player)) {
-            MuzzleFlashRender.isSelf = true;
-            ShellRender.isSelf = true;
-        }
+        selfRenderStates.push(new boolean[]{MuzzleFlashRender.isSelf, ShellRender.isSelf});
+        boolean self = entity.equals(Minecraft.getInstance().player);
+        MuzzleFlashRender.isSelf = self;
+        ShellRender.isSelf = self;
     }
 
     public static void clearTaczSound() {
-        MuzzleFlashRender.isSelf = false;
-        ShellRender.isSelf = false;
+        if (selfRenderStates.isEmpty()) return;
+        boolean[] previous = selfRenderStates.pop();
+        MuzzleFlashRender.isSelf = previous[0];
+        ShellRender.isSelf = previous[1];
     }
 
     @Nullable

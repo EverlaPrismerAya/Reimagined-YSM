@@ -10,6 +10,14 @@ import net.minecraft.world.entity.Entity;
 import net.everla.reimaginedysm.compat.oculus.OculusCompat;
 
 public final class CameraUtil {
+    /** Actual world camera, excluding inventory/HUD previews and the shadow pass. */
+    public static boolean isFirstPersonCamera(Entity entity) {
+        Minecraft mc = Minecraft.getInstance();
+        return ModelPreviewRenderer.isWorldRender() && entity == mc.player && entity == mc.getCameraEntity()
+                && !ModelPreviewRenderer.isPreview() && !ModelPreviewRenderer.isExtraPlayer()
+                && !OculusCompat.isPBRActive() && !mc.gameRenderer.getMainCamera().isDetached();
+    }
+
     public static int getCameraType(IContext<? extends Entity> IContext) {
         if (IContext.entity() == Minecraft.getInstance().player && ModelPreviewRenderer.isFirstPerson()) {
             return IContext.mc().options.getCameraType().ordinal();

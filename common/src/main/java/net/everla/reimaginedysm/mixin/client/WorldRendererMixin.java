@@ -13,35 +13,43 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin({LevelRenderer.class})
 public class WorldRendererMixin {
-    // Iris/Oculus calls renderEntity with a sun-view PoseStack during its shadow pass.
-    // Capture that pass's view before the dispatcher adds the entity/model transforms;
-    // the outer renderLevel scope still contains the main camera view at that point.
-    @Inject(method = "renderEntity", at = @At("HEAD"))
-    private void ysmPhys$beginEntity(Entity entity, double cameraX, double cameraY, double cameraZ, float partialTick,
-                                     PoseStack poseStack, MultiBufferSource buffers, CallbackInfo ci) {
+    // Wrap the entire invocation: Shoulder Surfing can cancel renderEntity at HEAD.
+    // A RETURN injection alone does not cover that cancellation or renderer failures.
+    @WrapMethod(method = "renderEntity")
+    private void ysmPhys$entityScope(Entity entity, double cameraX, double cameraY, double cameraZ, float partialTick,
+                                     PoseStack poseStack, MultiBufferSource buffers, Operation<Void> original) {
         net.everla.ysmPhysLib.WorldPhysicsContext.begin(poseStack.last().pose());
+        try {
+            original.call(entity, cameraX, cameraY, cameraZ, partialTick, poseStack, buffers);
+        } finally {
+            net.everla.ysmPhysLib.WorldPhysicsContext.end();
+        }
     }
 
-    @Inject(method = "renderEntity", at = @At("RETURN"))
-    private void ysmPhys$endEntity(Entity entity, double cameraX, double cameraY, double cameraZ, float partialTick,
-                                   PoseStack poseStack, MultiBufferSource buffers, CallbackInfo ci) {
-        net.everla.ysmPhysLib.WorldPhysicsContext.end();
-    }
-
-    @Inject(method = "renderLevel", at = @At("HEAD"))
-    private void ysmPhys$begin(DeltaTracker timer, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f viewMatrix, Matrix4f projectionMatrix, CallbackInfo ci) {
-        net.everla.ysmPhysLib.WorldPhysicsContext.begin(new Matrix4f());
-    }
-
-    @Inject(method = "renderLevel", at = @At("RETURN"))
-    private void ysmPhys$end(DeltaTracker timer, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f viewMatrix, Matrix4f projectionMatrix, CallbackInfo ci) {
-        net.everla.ysmPhysLib.WorldPhysicsContext.end();
+    @WrapMethod(method = "renderLevel")
+    private void ysmPhys$levelScope(DeltaTracker timer, boolean renderBlockOutline, Camera camera,
+                                    GameRenderer gameRenderer, LightTexture lightTexture, Matrix4f viewMatrix,
+                                    Matrix4f projectionMatrix, Operation<Void> original) {
+        boolean previous = ModelPreviewRenderer.isWorldRender();
+        net.everla.ysmPhysLib.WorldPhysicsContext.begin(viewMatrix);
+        try {
+            original.call(timer, renderBlockOutline, camera, gameRenderer, lightTexture, viewMatrix, projectionMatrix);
+        } finally {
+            try {
+                EntityRenderCache.clear();
+            } finally {
+                ModelPreviewRenderer.setFirstPersonMode(previous);
+                net.everla.ysmPhysLib.WorldPhysicsContext.end();
+            }
+        }
     }
 
     @Inject(method = {"renderLevel(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"}, at = {@At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/FogRenderer;setupColor(Lnet/minecraft/client/Camera;FLnet/minecraft/client/multiplayer/ClientLevel;IF)V")})

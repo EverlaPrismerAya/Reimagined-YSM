@@ -43,7 +43,8 @@ public class RenderFirstPlayerBackground {
             return;
         }
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || currentFrameRendered) {
+        if (player == null || currentFrameRendered
+                || net.everla.reimaginedysm.compat.gun.tacz.TacCompat.isGunItem(player.getMainHandItem())) {
             return;
         }
         currentFrameRendered = true;

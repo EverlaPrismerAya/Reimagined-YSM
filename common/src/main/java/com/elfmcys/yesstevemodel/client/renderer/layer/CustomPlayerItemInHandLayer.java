@@ -35,35 +35,43 @@ public class CustomPlayerItemInHandLayer extends GeoLayerRenderer<CustomPlayerEn
         }
         ItemStack offhandItem = entity.getOffhandItem();
         ItemStack mainHandItem = entity.getMainHandItem();
+        HumanoidArm mainArm = entity.getMainArm();
+        HumanoidArm offArm = mainArm.getOpposite();
         if (!offhandItem.isEmpty() || !mainHandItem.isEmpty()) {
             poseStack.pushPose();
-            boolean useExtraPlayer = entityLivingBaseIn.isRenderLayersFirst();
-            if (!animatedGeoModel.rightHandBones().isEmpty()) {
-                if (SlashBladeCompat.isSlashBladeItem(mainHandItem)) {
-                    SlashBladeRenderer.renderOnEntity(entity, animatedGeoModel, poseStack, bufferSource, packedLightIn, mainHandItem, partialTick);
-                } else {
-                    TacCompat.handleGunSound(entity, mainHandItem);
-                    renderItem(animatedGeoModel, entity, mainHandItem, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, HumanoidArm.RIGHT, poseStack, bufferSource, packedLightIn);
-                    if (useExtraPlayer && !mainHandItem.isEmpty() && (bufferSource instanceof BufferSourceAccessor)) {
-                        ((BufferSourceAccessor) bufferSource).initialize();
-                    }
-                    TacCompat.handleItemSound(mainHandItem);
-                }
-            }
-            if (!animatedGeoModel.leftHandBones().isEmpty()) {
-                if (SlashBladeCompat.isSlashBladeItem(offhandItem)) {
-                    SlashBladeRenderer.renderRightWaist(animatedGeoModel, poseStack, bufferSource, packedLightIn, offhandItem);
-                } else {
-                    if (!SWarfareCompat.isGunItem(offhandItem)) {
-                        renderItem(animatedGeoModel, entity, offhandItem, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, HumanoidArm.LEFT, poseStack, bufferSource, packedLightIn);
-                    }
-                    if (useExtraPlayer && !offhandItem.isEmpty() && (bufferSource instanceof BufferSourceAccessor)) {
-                        ((BufferSourceAccessor) bufferSource).initialize();
+            try {
+                boolean useExtraPlayer = entityLivingBaseIn.isRenderLayersFirst();
+                if (!(mainArm == HumanoidArm.RIGHT ? animatedGeoModel.rightHandBones() : animatedGeoModel.leftHandBones()).isEmpty()) {
+                    if (SlashBladeCompat.isSlashBladeItem(mainHandItem)) {
+                        SlashBladeRenderer.renderOnEntity(entity, animatedGeoModel, poseStack, bufferSource, packedLightIn, mainHandItem, partialTick);
+                    } else {
+                        TacCompat.handleGunSound(entity, mainHandItem);
+                        try {
+                            renderItem(animatedGeoModel, entity, mainHandItem, mainArm == HumanoidArm.RIGHT ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND, mainArm, poseStack, bufferSource, packedLightIn);
+                            if (useExtraPlayer && !mainHandItem.isEmpty() && (bufferSource instanceof BufferSourceAccessor)) {
+                                ((BufferSourceAccessor) bufferSource).initialize();
+                            }
+                        } finally {
+                            TacCompat.handleItemSound(mainHandItem);
+                        }
                     }
                 }
+                if (!(offArm == HumanoidArm.RIGHT ? animatedGeoModel.rightHandBones() : animatedGeoModel.leftHandBones()).isEmpty()) {
+                    if (SlashBladeCompat.isSlashBladeItem(offhandItem)) {
+                        SlashBladeRenderer.renderRightWaist(animatedGeoModel, poseStack, bufferSource, packedLightIn, offhandItem);
+                    } else {
+                        if (!SWarfareCompat.isGunItem(offhandItem)) {
+                            renderItem(animatedGeoModel, entity, offhandItem, offArm == HumanoidArm.RIGHT ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND, offArm, poseStack, bufferSource, packedLightIn);
+                        }
+                        if (useExtraPlayer && !offhandItem.isEmpty() && (bufferSource instanceof BufferSourceAccessor)) {
+                            ((BufferSourceAccessor) bufferSource).initialize();
+                        }
+                    }
+                }
+            } finally {
+                poseStack.popPose();
             }
-            poseStack.popPose();
-            TacCompat.applyItemTransform(offhandItem, animatedGeoModel, entity, poseStack, packedLightIn, partialTick);
+            TacCompat.applyItemTransform(offhandItem, animatedGeoModel, entity, poseStack, bufferSource, packedLightIn, partialTick);
             SWarfareCompat.applyGunTransform(offhandItem, animatedGeoModel, entity, poseStack, packedLightIn, partialTick);
         }
     }
@@ -72,27 +80,33 @@ public class CustomPlayerItemInHandLayer extends GeoLayerRenderer<CustomPlayerEn
         if (!itemStack.isEmpty()) {
             boolean isLeftHand = humanoidArm == HumanoidArm.LEFT;
             poseStack.pushPose();
-            if (!applyItemBoneTransform(humanoidArm, poseStack, model)) {
-                poseStack.translate(0.0d, -0.0625d, -0.1d);
-                poseStack.mulPose(Axis.XP.rotationDegrees(-90.0f));
-                if (SWarfareCompat.isGunItem(itemStack)) {
-                    poseStack.translate(0.1d, 0.0d, 0.0d);
-                    poseStack.scale(1.25f, 1.25f, 1.25f);
-                }
-                this.itemRenderer.renderItem(livingEntity, itemStack, itemDisplayContext, isLeftHand, poseStack, multiBufferSource, i);
-            }
-            poseStack.popPose();
-            (isLeftHand ? model.rightHandChain() : model.leftHandChains()).forEach(list -> {
-                poseStack.pushPose();
-                if (!RenderUtils.prepMatrixForLocator(poseStack, list)) {
+            try {
+                if (!applyItemBoneTransform(humanoidArm, poseStack, model)) {
                     poseStack.translate(0.0d, -0.0625d, -0.1d);
                     poseStack.mulPose(Axis.XP.rotationDegrees(-90.0f));
                     if (SWarfareCompat.isGunItem(itemStack)) {
+                        poseStack.translate(0.1d, 0.0d, 0.0d);
                         poseStack.scale(1.25f, 1.25f, 1.25f);
                     }
                     this.itemRenderer.renderItem(livingEntity, itemStack, itemDisplayContext, isLeftHand, poseStack, multiBufferSource, i);
                 }
+            } finally {
                 poseStack.popPose();
+            }
+            (isLeftHand ? model.rightHandChain() : model.leftHandChains()).forEach(list -> {
+                poseStack.pushPose();
+                try {
+                    if (!RenderUtils.prepMatrixForLocator(poseStack, list)) {
+                        poseStack.translate(0.0d, -0.0625d, -0.1d);
+                        poseStack.mulPose(Axis.XP.rotationDegrees(-90.0f));
+                        if (SWarfareCompat.isGunItem(itemStack)) {
+                            poseStack.scale(1.25f, 1.25f, 1.25f);
+                        }
+                        this.itemRenderer.renderItem(livingEntity, itemStack, itemDisplayContext, isLeftHand, poseStack, multiBufferSource, i);
+                    }
+                } finally {
+                    poseStack.popPose();
+                }
             });
         }
     }

@@ -17,6 +17,10 @@ public final class TacCompatImpl {
     private TacCompatImpl() {
     }
 
+    public static boolean isGunItem(ItemStack stack) {
+        return TacCompat.isGunItem(stack);
+    }
+
     public static boolean isLoaded() {
         return TacCompat.isLoaded();
     }
@@ -25,8 +29,8 @@ public final class TacCompatImpl {
         TacCompat.registerControllerFunctions(binding);
     }
 
-    public static void applyItemTransform(ItemStack stack, AnimatedGeoModel model, LivingEntity entity, PoseStack poseStack, int packedLightIn, float partialTicks) {
-        TacCompat.applyItemTransform(stack, model, entity, poseStack, packedLightIn, partialTicks);
+    public static void applyItemTransform(ItemStack stack, AnimatedGeoModel model, LivingEntity entity, PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffers, int packedLightIn, float partialTicks) {
+        TacCompat.applyItemTransform(stack, model, entity, poseStack, buffers, packedLightIn, partialTicks);
     }
 
     public static PlayState handleTaczAnimState(LivingEntity entity, AnimationEvent<? extends LivingAnimatable<?>> event, String animation, ILoopType loopType) {

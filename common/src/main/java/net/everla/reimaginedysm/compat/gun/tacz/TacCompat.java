@@ -18,6 +18,11 @@ public final class TacCompat {
     }
 
     @ExpectPlatform
+    public static boolean isGunItem(ItemStack stack) {
+        throw new AssertionError();
+    }
+
+    @ExpectPlatform
     public static boolean isLoaded() {
         throw new AssertionError();
     }
@@ -28,7 +33,7 @@ public final class TacCompat {
     }
 
     @ExpectPlatform
-    public static void applyItemTransform(ItemStack stack, AnimatedGeoModel model, LivingEntity entity, PoseStack poseStack, int packedLightIn, float partialTicks) {
+    public static void applyItemTransform(ItemStack stack, AnimatedGeoModel model, LivingEntity entity, PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffers, int packedLightIn, float partialTicks) {
         throw new AssertionError();
     }
 

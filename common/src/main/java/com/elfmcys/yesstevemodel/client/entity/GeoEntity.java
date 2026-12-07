@@ -213,6 +213,8 @@ public abstract class GeoEntity<T extends Entity> extends AnimatableEntity<T> {
     }
 
     public void submitAsyncUpdate(float partialTick) {
+        awaitAsyncResult();
+        net.everla.reimaginedysm.gpu.RenderMetrics.add("animationSubmissions", 1);
         UnsafeUtil.getUnsafe().storeFence();
         this.modelFuture = YSMThreadPool.submitCallable(() -> {
             try {

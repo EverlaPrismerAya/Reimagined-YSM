@@ -63,6 +63,10 @@ public final class ModelPreviewRenderer {
         isFirstPersonMode = firstPersonMode;
     }
 
+    public static boolean isWorldRender() {
+        return isFirstPersonMode;
+    }
+
     public static boolean isFirstPerson() {
         return isFirstPersonMode || OculusCompat.isPBRActive() || FirstPersonCompat.isFirstPersonActive();
     }

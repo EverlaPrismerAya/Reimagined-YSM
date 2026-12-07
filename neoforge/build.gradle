@@ -48,6 +48,8 @@ dependencies {
 
     modCompileOnly "maven.modrinth:iSkQCp6b:t7zbSooi" // Simple Hats 0.4.1
 
+    modCompileOnly "maven.modrinth:shoulder-surfing-reloaded:ESA9aXtk" // Shoulder Surfing 5.3.1, optional
+
     // Optional integrations, pinned to Minecraft 1.21.1 releases.
     modCompileOnly "maven.modrinth:mSQF1NpT:RX6A02W1" // elytra-slot 9.0.2+1.21.1
     modCompileOnly "maven.modrinth:H5XMjpHi:eaj8cYpD" // first-person-model 2.7.3
