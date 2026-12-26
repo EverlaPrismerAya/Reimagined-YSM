@@ -378,7 +378,9 @@ public final class ModelPreviewRenderer {
         org.joml.Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
         modelViewStack.pushMatrix();
         modelViewStack.translate((float) x + scale * 0.5f, (float) y + scale * 2.0f, 0.0f);
-        modelViewStack.scale(1.0f, 1.0f, -1.0f);
+        // Reflect the model about the current HUD layer so NeoForge's layer offset stays in front of the far plane.
+        float layerZ = guiGraphics.pose().last().pose().m32();
+        modelViewStack.scaleAround(1.0f, 1.0f, -1.0f, 0.0f, 0.0f, layerZ);
         RenderSystem.applyModelViewMatrix();
 
         guiGraphics.pose().pushPose();

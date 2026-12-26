@@ -16,6 +16,9 @@ public class ExtraPlayerOverlay implements HudOverlay {
         if (com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.DISABLE_PLAYER_RENDER).get() || (localPlayer = (minecraft = Minecraft.getInstance()).player) == null || (minecraft.screen instanceof ExtraPlayerRenderScreen)) {
             return;
         }
+        if (minecraft.options != null && minecraft.options.hideGui) {
+            return;
+        }
         if (com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(ExtraPlayerRenderConfig.DISABLE_PLAYER_RENDER_THIRD_PERSON).get() && minecraft.options != null && !minecraft.options.getCameraType().isFirstPerson()) {
             return;
         }
