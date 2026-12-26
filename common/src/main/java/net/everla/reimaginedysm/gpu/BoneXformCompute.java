@@ -3,6 +3,7 @@ package net.everla.reimaginedysm.gpu;
 import net.everla.reimaginedysm.core.YesSteveModel;
 import com.elfmcys.yesstevemodel.util.log.ChatLogger;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL43;
 
@@ -19,8 +20,13 @@ public final class BoneXformCompute {
         RenderSystem.assertOnRenderThreadOrInit();
 
         try {
-            int cs = ShaderUtil.compileShaderFromResource(GL43.GL_COMPUTE_SHADER, "/bone_xform.csh");
-            int prog = ShaderUtil.linkProgram(cs);
+            int prog;
+            if (GpuCapability.usesBufferTexture()) {
+                prog = SkinningFeedback.link();
+            } else {
+                int cs = ShaderUtil.compileShaderFromResource(GL43.GL_COMPUTE_SHADER, "/bone_xform.csh");
+                prog = ShaderUtil.linkProgram(cs);
+            }
 
             locColor = GL20.glGetUniformLocation(prog, "u_color");
             locOverlay = GL20.glGetUniformLocation(prog, "u_packedOverlay");
@@ -28,10 +34,12 @@ public final class BoneXformCompute {
 
             program = prog;
             return true;
-        } catch (Throwable t) {
-            ChatLogger.INSTANCE.logFormatted("Failed to compile shader program, please check the log");
-            YesSteveModel.LOGGER.error("Failed to compile shader program.", t);
+        } catch (Exception | LinkageError failure) {
             failed = true;
+            YesSteveModel.LOGGER.error("Failed to compile the entity transform shader", failure);
+            if (Minecraft.getInstance() != null) {
+                ChatLogger.INSTANCE.logFormatted("Failed to compile shader program, please check the log");
+            }
             return false;
         }
     }
