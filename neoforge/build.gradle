@@ -101,6 +101,7 @@ processResources {
 shadowJar {
     configurations = [project.configurations.shadowBundle]
     relocate 'org.mozilla.javascript', 'net.everla.ysmJsLib.shaded.rhino'
+    relocate 'org.mozilla.classfile', 'net.everla.ysmJsLib.shaded.classfile'
     relocate 'org.apache.commons.compress', 'net.everla.ysmJsLib.shaded.compress'
     relocate 'org.apache.commons.io', 'net.everla.ysmJsLib.shaded.io'
     relocate 'org.apache.commons.lang3', 'net.everla.ysmJsLib.shaded.lang3'
