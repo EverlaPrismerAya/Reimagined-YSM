@@ -26,14 +26,15 @@ configurations {
 }
 
 dependencies {
-    implementation "org.mozilla:rhino:1.7.15"
-    shadowBundle "org.mozilla:rhino:1.7.15"
+    implementation "org.mozilla:rhino:1.7.15.1"
+    shadowBundle "org.mozilla:rhino:1.7.15.1"
     implementation "org.apache.commons:commons-compress:1.26.2"
     shadowBundle "org.apache.commons:commons-compress:1.26.2"
+    shadowBundle "org.apache.commons:commons-lang3:3.18.0"
     implementation "org.tukaani:xz:1.9"
     shadowBundle "org.tukaani:xz:1.9"
     // Plain Java libraries need NeoForge's development runtime library path.
-    forgeRuntimeLibrary "org.mozilla:rhino:1.7.15"
+    forgeRuntimeLibrary "org.mozilla:rhino:1.7.15.1"
     forgeRuntimeLibrary "org.apache.commons:commons-compress:1.26.2"
     forgeRuntimeLibrary "org.tukaani:xz:1.9"
     forgeRuntimeLibrary "com.github.TartaricAlkaline:ImageStream:b543665ea567479fba1570cb20258ba87d4c36c4"
@@ -100,7 +101,11 @@ processResources {
 
 shadowJar {
     configurations = [project.configurations.shadowBundle]
+    // Rhino builds JVM descriptors from strings. Rewrite every type before Shadow applies its prefix rule.
+    relocate(new com.github.jengelman.gradle.plugins.shadow.relocation.SimpleRelocator(
+        'org/mozilla/javascript/', 'net/everla/ysmJsLib/shaded/rhino/', [], [], true))
     relocate 'org.mozilla.javascript', 'net.everla.ysmJsLib.shaded.rhino'
+    relocate 'org.mozilla.classfile', 'net.everla.ysmJsLib.shaded.classfile'
     relocate 'org.apache.commons.compress', 'net.everla.ysmJsLib.shaded.compress'
     relocate 'org.apache.commons.io', 'net.everla.ysmJsLib.shaded.io'
     relocate 'org.apache.commons.lang3', 'net.everla.ysmJsLib.shaded.lang3'
