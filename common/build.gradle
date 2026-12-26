@@ -93,3 +93,22 @@ processResources.dependsOn compileNative
 tasks.withType(ProcessResources).configureEach {
     exclude 'assets/yes_steve_model/builtin/**'
 }
+
+sourceSets {
+    glTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += compileClasspath + sourceSets.main.runtimeClasspath
+    }
+}
+
+// Explicitly opt in. CGL requires a Mac with a hardware OpenGL context.
+tasks.register('verifyGl41', JavaExec) {
+    group = 'verification'
+    description = 'Render a synthetic model in an offscreen macOS OpenGL 4.1 context.'
+    classpath = sourceSets.glTest.runtimeClasspath
+    mainClass = 'net.everla.reimaginedysm.gpu.VerifySkinning'
+    jvmArgs '-XstartOnFirstThread', '-Djava.awt.headless=true'
+    workingDir temporaryDir
+    systemProperty 'user.home', temporaryDir.absolutePath
+    onlyIf('CGL requires macOS') { System.getProperty('os.name').startsWith('Mac') }
+}
