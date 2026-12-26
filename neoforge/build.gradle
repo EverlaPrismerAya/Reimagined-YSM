@@ -100,6 +100,9 @@ processResources {
 
 shadowJar {
     configurations = [project.configurations.shadowBundle]
+    // Rhino builds JVM descriptors from strings. Rewrite every type before Shadow applies its prefix rule.
+    relocate(new com.github.jengelman.gradle.plugins.shadow.relocation.SimpleRelocator(
+        'org/mozilla/javascript/', 'net/everla/ysmJsLib/shaded/rhino/', [], [], true))
     relocate 'org.mozilla.javascript', 'net.everla.ysmJsLib.shaded.rhino'
     relocate 'org.mozilla.classfile', 'net.everla.ysmJsLib.shaded.classfile'
     relocate 'org.apache.commons.compress', 'net.everla.ysmJsLib.shaded.compress'

@@ -15,6 +15,9 @@ def verify(path):
         assert metadata["mods"][0]["modId"] == "rysm"
         assert not any(n.startswith("assets/yes_steve_model/builtin/") for n in names)
         assert not any(n.startswith("org/mozilla/classfile/") for n in names), "Unrelocated Rhino classfile package"
+        for name in names:
+            if name.startswith("net/everla/ysmJsLib/shaded/rhino/") and name.endswith(".class"):
+                assert b"Lorg/mozilla/javascript/" not in archive.read(name), f"Unrelocated Rhino descriptor in {name}"
         assert "META-INF/mods.toml" not in names, "Legacy Forge metadata"
         for entry in metadata["mixins"]:
             config = json.loads(archive.read(entry["config"]))
