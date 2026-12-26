@@ -1,10 +1,15 @@
 package net.everla.reimaginedysm.gpu;
 
+import com.elfmcys.yesstevemodel.client.renderer.ModelPreviewRenderer;
 import com.elfmcys.yesstevemodel.geckolib3.geo.render.built.GeoModel;
-import net.everla.reimaginedysm.mixin.client.RenderSystemAccessor;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.everla.reimaginedysm.core.YesSteveModel;
+import net.everla.reimaginedysm.mixin.client.RenderSystemAccessor;
+import net.everla.ysmPhysLib.GpuPhysics;
+import net.everla.ysmPhysLib.WorldPhysicsContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +19,10 @@ import org.joml.Vector3f;
 import org.lwjgl.opengl.*;
 
 import java.nio.ByteBuffer;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -25,9 +33,23 @@ public final class GpuRenderPath {
     private static final Matrix4f projMVScratch = new Matrix4f();
     private static final Vector3f[] currentLights = new Vector3f[2];
     private static final ConcurrentHashMap<Long, GpuMesh> meshMap = new ConcurrentHashMap<>();
+    // A failed allocation should not be retried for every instance on every frame.
+    private static final Set<GeoModel> failedUploads = Collections.newSetFromMap(new WeakHashMap<>());
     private static final AtomicLong ref = new AtomicLong(1);
     private static final Matrix4f pivotAbsScratchMat = new Matrix4f();
     private static int[] pivotAbsPathScratch = new int[64];
+
+    static boolean canRender(GeoModel source, float[] parameters) {
+        if (source.bakedBones == null || parameters == null) return false;
+        int bones = source.bakedBones.size();
+        return GpuCapability.canDraw(bones) && parameters.length / 12 >= bones
+                && (!GpuCapability.usesBufferTexture() || !failedUploads.contains(source));
+    }
+
+    static void markUploadFailed(GeoModel source, Throwable failure) {
+        failedUploads.add(source);
+        YesSteveModel.LOGGER.error("Could not prepare the OpenGL 4.1 model, using CPU rendering", failure);
+    }
 
     public static boolean tryRender(
             GeoModel model,
@@ -41,24 +63,31 @@ public final class GpuRenderPath {
             float r, float g, float b, float a,
             ResourceLocation textureLocation
     ) {
-        if (!GpuCapability.isAvailable()) return false;
-        if (!BoneSkinShader.ensureCompiled()) return false;
-        if (model.bakedBones == null || model.bakedBones.isEmpty()) return false;
-
-        GpuMesh mesh=getOrBuildMesh(model);if(mesh==null)return false;
+        GeoModel source = model.renderSource == null ? model : model.renderSource;
+        if (!canRender(source, boneParams) || !BoneSkinShader.ensureCompiled()) return false;
+        boolean texture = GpuCapability.usesBufferTexture();
 
         Matrix4f rootPose = pose.pose();
         Matrix3f rootNormal = pose.normal();
         Matrix4f projMat = RenderSystem.getProjectionMatrix();
         Matrix4f mvMat = RenderSystem.getModelViewMatrix();
 
-        rootPose.get(rootPoseScratch);
-        rootNormal.get(rootNormalScratch);
         projMat.mul(mvMat, projMVScratch);
         projMVScratch.get(projScratch);
 
-        updatePivotAbsStateBuffer(model,boneParams,stateBuffer);
-        int drawBones=prepareBones(model,boneParams,rootPose,rootNormal,packedLight,false);
+        GpuMesh mesh;
+        int drawBones;
+        try {
+            mesh = getOrBuildMesh(model);
+            if (mesh == null) return false;
+            updatePivotAbsStateBuffer(model, boneParams, stateBuffer);
+            drawBones = prepareBones(model, boneParams, rootPose, rootNormal, packedLight, false);
+        } catch (RuntimeException | LinkageError failure) {
+            if (!texture) throw failure;
+            markUploadFailed(source, failure);
+            BufferUploader.invalidate();
+            return false;
+        }
 
         RenderSystem.disableCull();
         RenderSystem.enableDepthTest();
@@ -79,8 +108,24 @@ public final class GpuRenderPath {
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(modelTexId);
 
-        GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, BoneSkinShader.ssbo, drawBones);
+        try (var binding = texture ? new BoneTexture.Binding(drawBones) : null) {
+            if (!texture) GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, BoneSkinShader.ssbo, drawBones);
+            draw(mesh, model.isTranslucentTexture(textureIndex), renderPartMask, packedOverlay, r, g, b, a);
+        } finally {
+            if (!texture) {
+                GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, BoneSkinShader.ssbo, 0);
+                GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
+            }
+            GlStateManager._glUseProgram(0);
+            BufferUploader.invalidate();
+            GlStateManager._glBindVertexArray(0);
+            mc.gameRenderer.lightTexture().turnOffLightLayer();
+        }
+        return true;
+    }
 
+    private static void draw(GpuMesh mesh, boolean translucent, int renderPartMask, int packedOverlay,
+                             float r, float g, float b, float a) {
         float fogStart = RenderSystem.getShaderFogStart();
         float fogEnd = RenderSystem.getShaderFogEnd();
         float[] fogColor = RenderSystem.getShaderFogColor();
@@ -113,7 +158,7 @@ public final class GpuRenderPath {
             if (BoneSkinShader.locAlphaMode() >= 0) GL20.glUniform1i(BoneSkinShader.locAlphaMode(), 1);
             RenderMetrics.add("ordinaryDraws",1);GL11.glDrawElements(GL11.GL_TRIANGLES, drawCount, GL11.GL_UNSIGNED_INT, offsetBytes);
 
-            if (model.isTranslucentTexture(textureIndex)) {
+            if (translucent) {
                 RenderSystem.enableBlend();
                 RenderSystem.defaultBlendFunc();
                 if (BoneSkinShader.locAlphaMode() >= 0) GL20.glUniform1i(BoneSkinShader.locAlphaMode(), 2);
@@ -121,30 +166,38 @@ public final class GpuRenderPath {
                 RenderSystem.disableBlend();
             }
         }
+    }
 
-        GL43.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, BoneSkinShader.ssbo, 0);
-        GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
-        GlStateManager._glUseProgram(0);
-        com.mojang.blaze3d.vertex.BufferUploader.invalidate();
-        GlStateManager._glBindVertexArray(0);
-        mc.gameRenderer.lightTexture().turnOffLightLayer();
-        return true;
-    }
-    /** All geometry views share one skeleton preparation for each coordinate space. */
-    public static int prepareBones(GeoModel model,float[] parameters,Matrix4f root,Matrix3f normal,int light,boolean local) {
-        boolean world=net.everla.ysmPhysLib.WorldPhysicsContext.allows(false)&&!com.elfmcys.yesstevemodel.client.renderer.ModelPreviewRenderer.isPreview()&&!com.elfmcys.yesstevemodel.client.renderer.ModelPreviewRenderer.isExtraPlayer();
-        int physics=world?net.everla.ysmPhysLib.GpuPhysics.render(parameters,root,light):0;if(physics!=0)return physics;
-        GeoModel source=model.renderSource==null?model:model.renderSource;
-        GpuMesh mesh=getOrBuildMesh(source);var pose=mesh.pose(parameters,local);
-        if(!pose.prepared(parameters,root,normal,light)) {
-            var cpu=net.everla.ysmPhysLib.PlayerPhysics.hideEndpoints(source,parameters);pose.boneBuffer.clear();
-            if(local)GeoModel.nComputeBoneMatricesLocal(mesh.pointer,cpu,light,pose.boneBuffer);
-            else GeoModel.nComputeBoneMatrices(mesh.pointer,root.get(new float[16]),normal.get(new float[9]),cpu,light,pose.boneBuffer);
-            updateBoneVisibility(source.bakedBones,cpu,pose.boneBuffer);pose.boneBuffer.position(0).limit(mesh.boneCount*144);pose.uploadBones();pose.preparedNow(parameters,root,normal,light);
-            RenderMetrics.add("bonePreparations",1);
+    /** Returns a texture name on GL 4.1 or a storage buffer name on GL 4.3. */
+    public static int prepareBones(GeoModel model, float[] parameters, Matrix4f root, Matrix3f normal,
+                                   int light, boolean local) {
+        boolean world = WorldPhysicsContext.allows(false) && !ModelPreviewRenderer.isPreview()
+                && !ModelPreviewRenderer.isExtraPlayer();
+        if (world && GpuCapability.supportsCompute()) {
+            int physics = GpuPhysics.render(parameters, root, light);
+            if (physics != 0) return physics;
         }
-        return pose.boneSsbo;
+        GeoModel source = model.renderSource == null ? model : model.renderSource;
+        GpuMesh mesh = getOrBuildMesh(source);
+        var pose = mesh.pose(parameters, local);
+        if (!pose.prepared(parameters, root, normal, light)) {
+            var cpu = net.everla.ysmPhysLib.PlayerPhysics.hideEndpoints(source, parameters);
+            pose.boneBuffer.clear();
+            if (local) {
+                GeoModel.nComputeBoneMatricesLocal(mesh.pointer, cpu, light, pose.boneBuffer);
+            } else {
+                GeoModel.nComputeBoneMatrices(mesh.pointer, root.get(rootPoseScratch), normal.get(rootNormalScratch),
+                        cpu, light, pose.boneBuffer);
+            }
+            updateBoneVisibility(source.bakedBones, cpu, pose.boneBuffer);
+            pose.boneBuffer.position(0).limit(mesh.boneCount * GpuPose.BONE_BYTES);
+            pose.uploadBones();
+            pose.preparedNow(parameters, root, normal, light);
+            RenderMetrics.add("bonePreparations", 1);
+        }
+        return pose.drawBinding();
     }
+
     public static void updateBoneVisibility(List<GeoModel.BakedBone> bones, float[] params, ByteBuffer buffer) {
         // Native matrices do not account for the hide-self flag. Recompute visibility
         // from this draw's parameters, including ancestors, without hiding siblings.
@@ -156,7 +209,7 @@ public final class GpuRenderPath {
                         || params[offset + 8] == 0.0f
                         || (ancestor != i && params[offset + 10] != 0.0f);
             }
-            buffer.putInt(i * 144 + 132, hidden ? 1 : 0);
+            buffer.putInt(i * GpuPose.BONE_BYTES + 132, hidden ? 1 : 0);
         }
     }
 
@@ -167,7 +220,8 @@ public final class GpuRenderPath {
     }
 
     public static void disposeMesh(GeoModel model) {
-        if(model.renderSource==null)net.everla.ysmPhysLib.GpuPhysics.disposeModel(model);
+        failedUploads.remove(model);
+        if (model.renderSource == null) GpuPhysics.disposeModel(model);
         if (model.gpuMeshHandle == 0) return;
         GpuMesh mesh = meshMap.remove(model.gpuMeshHandle);
         if (mesh != null) mesh.dispose();
@@ -184,6 +238,7 @@ public final class GpuRenderPath {
     public static void shutdown() {
         for (GpuMesh mesh : meshMap.values()) mesh.dispose();
         meshMap.clear();
+        failedUploads.clear();
     }
 
     public static GpuMesh getOrBuildMesh(GeoModel model) {

@@ -4,9 +4,9 @@ package com.elfmcys.yesstevemodel.geckolib3.geo;
 
 import net.everla.reimaginedysm.core.NativeLibLoader;
 import com.elfmcys.yesstevemodel.client.renderer.ModelPreviewRenderer;
+import com.elfmcys.yesstevemodel.config.ClientConfigScope;
 import com.elfmcys.yesstevemodel.config.GeneralConfig;
 import com.elfmcys.yesstevemodel.geckolib3.geo.render.built.GeoModel;
-import com.elfmcys.yesstevemodel.util.log.ChatLogger;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -110,7 +110,7 @@ public class NativeModelRenderer {
                 && model.bakedBones!=null && model.hasGroupStyles) {
             try(var scope=GroupEffectRenderer.coordinate()) {
             var slices=model.renderPartition().texture(textureIndex,!OculusCompat.isShaderPackInUse()
-                    && NativeLibLoader.isLoaded() && GpuCapability.isAvailable());
+                    && NativeLibLoader.isLoaded() && GpuCapability.supportsCompute());
             var prepared=new java.util.IdentityHashMap<GeoModel,Boolean>();
             for(var range:slices.effectsInOrder())prepared.put(range,GroupEffectRenderer.prepare(range,boneParams,textureLocation));
             for(var range:slices.outlinesInOrder())prepared.put(range,GroupEffectRenderer.prepare(range,boneParams,textureLocation));
@@ -135,14 +135,12 @@ public class NativeModelRenderer {
 
         // GUI previews, including the HUD paper doll, share deferred buffers and
         // shader state with name tags and other UI. Submit them through that buffer.
-        if (isGpuBuffer(buffer, alpha) && isGpuPass(FirstPersonCompat.isFirstPersonActive(), com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.USE_GPU_RENDERER_GLOBALLY).get()) && textureLocation != null && NativeLibLoader.isLoaded() && !com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.USE_COMPATIBILITY_RENDERER).get() && com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.USE_GPU_RENDERER).get()) {
-
-            if(!GpuCapability.isAvailable())
-            {
-                ChatLogger.INSTANCE.logFormatted("Disabled GPU renderer for: " + GpuCapability.getReason());
-                com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.USE_GPU_RENDERER).set(false);
-                net.everla.ysmPhysLib.GpuPhysics.fallback(boneParams);
-            }
+        if (isGpuBuffer(buffer, alpha) && textureLocation != null && NativeLibLoader.isLoaded()
+                && isGpuPass(FirstPersonCompat.isFirstPersonActive(),
+                             ClientConfigScope.effective(GeneralConfig.USE_GPU_RENDERER_GLOBALLY).get())
+                && !ClientConfigScope.effective(GeneralConfig.USE_COMPATIBILITY_RENDERER).get()
+                && ClientConfigScope.effective(GeneralConfig.USE_GPU_RENDERER).get()
+                && GpuCapability.isAvailable()) {
 
             if (OculusCompat.isShaderPackInUse()) {
                 if (IrisRenderPath.tryRender(model, pose, boneParams, textureIndex, renderPartMask, packedLight, packedOverlay, red, green, blue, alpha, textureLocation)) {
@@ -164,7 +162,7 @@ public class NativeModelRenderer {
         // A GUI draw uses the restored animation without resetting the world's GPU solver.
         if (!isPreview && model.renderSource==null) net.everla.ysmPhysLib.GpuPhysics.fallback(boneParams);
         boneParams=net.everla.ysmPhysLib.PlayerPhysics.hideEndpoints(model,boneParams);
-        if (NativeLibLoader.isLoaded() && !com.elfmcys.yesstevemodel.config.ClientConfigScope.effective(GeneralConfig.USE_COMPATIBILITY_RENDERER).get()) { // WIP: SIMD MODEL RENDER
+        if (NativeLibLoader.isLoaded() && !ClientConfigScope.effective(GeneralConfig.USE_COMPATIBILITY_RENDERER).get()) { // WIP: SIMD MODEL RENDER
             nativeRenderModel(
                     buffer,
                     pose,

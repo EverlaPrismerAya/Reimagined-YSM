@@ -1,29 +1,10 @@
-#version 430 core
-#extension GL_ARB_shader_storage_buffer_object : require
-#extension GL_ARB_shading_language_420pack : require
-#extension GL_ARB_explicit_attrib_location : require
-
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec2 a_uv;
 layout(location = 2) in vec4 a_normal;
 layout(location = 3) in uint a_boneId;
 layout(location = 4) in float a_cullable;
 
-
 out float v_cullable;
-
-struct BoneData {
-    mat4 transform;
-    mat4 normal;
-    int  packedLight;
-    int  isHidden;
-    int  pad0;
-    int  pad1;
-};
-
-layout(std430, binding = 0) readonly buffer BoneBlock {
-    BoneData bones[];
-};
 
 uniform mat4 u_proj;
 uniform vec4 u_color;
@@ -55,7 +36,7 @@ vec4 minecraft_mix_light(vec3 lightDir0, vec3 lightDir1, vec3 normal, vec4 color
 }
 
 void main() {
-    BoneData b = bones[a_boneId];
+    BoneData b = readBone(a_boneId);
     if (b.isHidden != 0) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         v_uv = vec2(0.0);

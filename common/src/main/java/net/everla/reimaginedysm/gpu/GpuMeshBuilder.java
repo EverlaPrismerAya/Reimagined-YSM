@@ -68,7 +68,9 @@ public final class GpuMeshBuilder {
 
         GpuMesh mesh=new GpuMesh(handle, vao, vbo, ibo, vertexCount, indexCount, boneCount, meta[3], meta[4], meta[5], meta[6], meta[7], meta[8]);
         mesh.faceIndices=faceIndices(model,vbuf,vertexCount);
-        if(model.renderSource!=null && model.hasGroupStyles) mesh.groups=new GroupGpuMesh(model);
+        if (model.renderSource != null && model.hasGroupStyles && GpuCapability.supportsCompute()) {
+            mesh.groups = new GroupGpuMesh(model);
+        }
         complete=true;return mesh;
         }finally{GeoModel.nReleaseGpuMeshScratch(handle);if(!complete){GL15.glDeleteBuffers(vbo);GL15.glDeleteBuffers(ibo);GL30.glDeleteVertexArrays(vao);GeoModel.nFreeGpuMesh(handle);}}
     }
@@ -111,7 +113,7 @@ public final class GpuMeshBuilder {
             GL20.glEnableVertexAttribArray(3);GL30.glVertexAttribIPointer(3,1,GL11.GL_UNSIGNED_SHORT,32,24L);
             GL20.glEnableVertexAttribArray(4);GL20.glVertexAttribPointer(4,1,GL11.GL_UNSIGNED_BYTE,false,32,27L);
             var mesh=new GpuMesh(source.pointer,vao,source.vbo,ibo,source.vertexCount,all.size(),source.boneCount,all.size(),first.size(),all.size()+first.size(),second.size(),0,0);mesh.parent=source;
-            if(model.hasGroupStyles)mesh.groups=new GroupGpuMesh(model);
+            if (model.hasGroupStyles && GpuCapability.supportsCompute()) mesh.groups = new GroupGpuMesh(model);
             RenderMetrics.add("derivedIndexAllocations",1);return mesh;
         }catch(RuntimeException|Error error){GL15.glDeleteBuffers(ibo);GL30.glDeleteVertexArrays(vao);throw error;}
     }

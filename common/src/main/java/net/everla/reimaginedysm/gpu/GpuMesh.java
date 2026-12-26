@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 public final class GpuMesh {
+    SkinningFeedback feedback;
     public final long pointer;
     public final int vao;
     public final int vbo;
@@ -88,6 +89,7 @@ public final class GpuMesh {
     public void dispose() {
         if (disposed) return;
         disposed = true;
+        if (feedback != null) feedback.close();
         if(groups!=null) groups.close();
         if(parent==null)GlStateManager._glDeleteBuffers(vbo);
         GlStateManager._glDeleteBuffers(ibo);

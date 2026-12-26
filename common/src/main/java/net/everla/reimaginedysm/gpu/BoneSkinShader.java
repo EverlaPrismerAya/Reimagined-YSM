@@ -3,8 +3,9 @@ package net.everla.reimaginedysm.gpu;
 import net.everla.reimaginedysm.core.YesSteveModel;
 import com.elfmcys.yesstevemodel.util.log.ChatLogger;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL43;
+import org.lwjgl.opengl.GL41;
 
 public final class BoneSkinShader {
     public static final int ssbo = 0;
@@ -27,8 +28,19 @@ public final class BoneSkinShader {
         RenderSystem.assertOnRenderThreadOrInit();
 
         try {
-            int vs = ShaderUtil.compileShaderFromResource(GL20.GL_VERTEX_SHADER, "/bone_skin.vsh");
-            int fs = ShaderUtil.compileShaderFromResource(GL20.GL_FRAGMENT_SHADER, "/bone_skin.fsh");
+            boolean texture = GpuCapability.usesBufferTexture();
+            String version = texture ? "#version 410 core\n" : "#version 430 core\n";
+            String vertex = version + ShaderUtil.loadResource("/bone_data.glsl") + "\n"
+                    + ShaderUtil.loadResource("/bone_skin.vsh");
+            String fragment = version + ShaderUtil.loadResource("/bone_skin.fsh");
+            int vs = ShaderUtil.compileShader(GL20.GL_VERTEX_SHADER, vertex, "bone_skin.vsh");
+            int fs;
+            try {
+                fs = ShaderUtil.compileShader(GL20.GL_FRAGMENT_SHADER, fragment, "bone_skin.fsh");
+            } catch (RuntimeException failure) {
+                GL20.glDeleteShader(vs);
+                throw failure;
+            }
             int prog = ShaderUtil.linkProgramWith(p -> {
                 GL20.glBindAttribLocation(p, 0, "a_position");
                 GL20.glBindAttribLocation(p, 1, "a_uv");
@@ -36,11 +48,6 @@ public final class BoneSkinShader {
                 GL20.glBindAttribLocation(p, 3, "a_boneId");
                 GL20.glBindAttribLocation(p, 4, "a_cullable");
             }, vs, fs);
-
-            int ssboBlock = GL43.glGetProgramResourceIndex(prog, GL43.GL_SHADER_STORAGE_BLOCK, "BoneBlock");
-            if (ssboBlock != GL43.GL_INVALID_INDEX) {
-                GL43.glShaderStorageBlockBinding(prog, ssboBlock, ssbo);
-            }
 
             locProj = GL20.glGetUniformLocation(prog, "u_proj");
             locColor = GL20.glGetUniformLocation(prog, "u_color");
@@ -53,21 +60,21 @@ public final class BoneSkinShader {
             locLight1 = GL20.glGetUniformLocation(prog, "u_light1");
             locAlphaMode = GL20.glGetUniformLocation(prog, "u_alphaMode");
 
-            int locSampler0 = GL20.glGetUniformLocation(prog, "Sampler0");
-            int locSampler1 = GL20.glGetUniformLocation(prog, "Sampler1");
-            int locSampler2 = GL20.glGetUniformLocation(prog, "Sampler2");
-            GL20.glUseProgram(prog);
-            if (locSampler0 >= 0) GL20.glUniform1i(locSampler0, 0);
-            if (locSampler1 >= 0) GL20.glUniform1i(locSampler1, 1);
-            if (locSampler2 >= 0) GL20.glUniform1i(locSampler2, 2);
-            GL20.glUseProgram(0);
+            GL41.glProgramUniform1i(prog, GL20.glGetUniformLocation(prog, "Sampler0"), 0);
+            GL41.glProgramUniform1i(prog, GL20.glGetUniformLocation(prog, "Sampler1"), 1);
+            GL41.glProgramUniform1i(prog, GL20.glGetUniformLocation(prog, "Sampler2"), 2);
+            if (texture) {
+                GL41.glProgramUniform1i(prog, GL20.glGetUniformLocation(prog, "boneTable"), BoneTexture.UNIT);
+            }
 
             program = prog;
             return true;
-        } catch (Throwable t) {
-            ChatLogger.INSTANCE.logFormatted("Failed to compile shader program, please check the log");
-            YesSteveModel.LOGGER.error("Failed to compile shader program.", t);
+        } catch (Exception | LinkageError failure) {
             failed = true;
+            YesSteveModel.LOGGER.error("Failed to compile the skinning shader", failure);
+            if (Minecraft.getInstance() != null) {
+                ChatLogger.INSTANCE.logFormatted("Failed to compile shader program, please check the log");
+            }
             return false;
         }
     }
