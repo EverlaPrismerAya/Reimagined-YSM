@@ -22,7 +22,7 @@ public final class IrisRenderPath {
 
 
     public static boolean tryRender(GeoModel model, PoseStack.Pose pose, float[] boneParams, int textureIndex, int renderPartMask, int packedLight, int packedOverlay, float r, float g, float b, float a, ResourceLocation textureLocation) {
-        if (!GpuCapability.isAvailable()) return false;
+        if (!GpuCapability.supportsCompute()) return false;
         int vao=GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int array=GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         try(var saved=new ShaderUtil.SavedComputeState(3)) {

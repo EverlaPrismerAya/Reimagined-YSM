@@ -13,7 +13,6 @@ import net.everla.reimaginedysm.gpu.GpuCapability;
 import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL33;
 import java.lang.ref.WeakReference;
@@ -45,7 +44,7 @@ public final class GpuPhysics {
         else if(OptiFineDetector.isOptifinePresent()) reason="OptiFine is unsupported";
         else if(shaderFailure!=null) reason=shaderFailure;
         else if(!GpuCapability.isAvailable()) reason=GpuCapability.getReason();
-        else if(!GL.getCapabilities().OpenGL43) reason="OpenGL 4.3 required";
+        else if(!GpuCapability.supportsCompute()) reason="OpenGL 4.3 required";
         else if(!root.isFinite() || Math.abs(root.determinant())<1e-12f) reason="singular/non-finite model transform";
         else if(!supportsDefinition(owner.getGeoModel().ysmPhysics)) reason="model has no physical joints";
         else if(!supportedScale(owner.getGeoModel().ysmPhysics,parameters,root)) reason="nonuniform/singular collision transforms require CPU physics";

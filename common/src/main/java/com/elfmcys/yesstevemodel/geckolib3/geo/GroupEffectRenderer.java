@@ -50,7 +50,7 @@ public final class GroupEffectRenderer {
     public static final class Scope implements AutoCloseable {
         private final DrawState draw;
         private final ShaderUtil.SavedComputeState compute;
-        private Scope(){boolean outer=coordinatedDepth++==0;draw=outer?new DrawState():null;compute=outer&&GpuCapability.isAvailable()?new ShaderUtil.SavedComputeState(6):null;}
+        private Scope(){boolean outer=coordinatedDepth++==0;draw=outer?new DrawState():null;compute=outer&&GpuCapability.supportsCompute()?new ShaderUtil.SavedComputeState(6):null;}
         public void close(){try{if(compute!=null)compute.close();}finally{try{if(draw!=null)draw.close();}finally{coordinatedDepth--;}}}
     }
     public static Scope coordinate(){return new Scope();}
@@ -82,7 +82,7 @@ public final class GroupEffectRenderer {
                 && ready.texture().equals(texture) && ready.shaders()==shaders)return true;
         if(model.bakedBones!=null&&!hasVisibleGeometry(model,params,0))return true;
         if(model.bakedBones==null||!compile())return false;
-        if(!GpuCapability.isAvailable()||!net.everla.reimaginedysm.core.NativeLibLoader.isLoaded()||cpuRanges.contains(model))return true;
+        if(!GpuCapability.supportsCompute()||!net.everla.reimaginedysm.core.NativeLibLoader.isLoaded()||cpuRanges.contains(model))return true;
         // Preflight runs inside the draw coordinator too; restore its temporary
         // framebuffer/texture bindings before the ordinary world surface draws.
         try(var saved=coordinate();var draw=new DrawState()) {
@@ -176,7 +176,7 @@ public final class GroupEffectRenderer {
                                   ResourceLocation texture,boolean preview,boolean dynamicOnly) {
         if(model.bakedBones!=null&&!hasVisibleGeometry(model,params,part))return true;
         if(model.bakedBones==null || !compile()) return false;
-        if(!dynamicOnly && !cpuRanges.contains(model) && GpuCapability.isAvailable() && net.everla.reimaginedysm.core.NativeLibLoader.isLoaded()) {
+        if(!dynamicOnly && !cpuRanges.contains(model) && GpuCapability.supportsCompute() && net.everla.reimaginedysm.core.NativeLibLoader.isLoaded()) {
             try(var saved=coordinate()) {
                 if(renderGpu(pose,model,params,state,textureIndex,part,light,overlay,r,g,b,alpha,texture,preview)) {
                     if(model.hasFacingCameraBones || model.hasFrameAnimations) render(pose,model,params,state,textureIndex,part,light,overlay,r,g,b,alpha,texture,preview,true);
@@ -967,7 +967,12 @@ public final class GroupEffectRenderer {
         currentProgram=p;
         // Shader-pack sampler objects override our texture-array/atlas filters.
         if(GL.getCapabilities().OpenGL33)for(int unit=0;unit<6;unit++)GL33.glBindSampler(unit,0);
-        GlStateManager._glUseProgram(p);uniform(p,"silhouetteMaskEnabled",0);uniform(p,"silhouetteMask",4);uniform(p,"texture0",0);matrix(p,clipMatrix());
+        GlStateManager._glUseProgram(p);
+        // Only the outline pass has a mask texture on unit 4. Keep the inactive sampler complete.
+        uniform(p, "silhouetteMaskEnabled", 0);
+        uniform(p, "silhouetteMask", 0);
+        uniform(p, "texture0", 0);
+        matrix(p, clipMatrix());
     }
     private static void surfaceUniforms(int light,int overlay) {surfaceUniforms(surface,light,overlay);}
     private static void surfaceUniforms(int program,int light,int overlay) {
@@ -1108,17 +1113,22 @@ public final class GroupEffectRenderer {
         final int[] textures=new int[5],shaderTextures=new int[5];
         final int[] samplers=new int[6];
         DrawState() {
-            if(GL.getCapabilities().OpenGL33)for(int i=0;i<samplers.length;i++)samplers[i]=GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING,i);
+            // OpenGL 4.1 exposes the sampler binding on the active texture unit.
+            boolean hasSamplers = GL.getCapabilities().OpenGL33;
             GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
             GL20.glGetVertexAttribfv(1,GL20.GL_CURRENT_VERTEX_ATTRIB,attributeColor);
             ByteBuffer bytes=MemoryUtil.memAlloc(4);
             try {GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK,bytes);bytes.get(mask);} finally {MemoryUtil.memFree(bytes);}
-            for(int i=0;i<5;i++) {
-                GlStateManager._activeTexture(GL13.GL_TEXTURE0+i);textures[i]=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-                shaderTextures[i]=RenderSystem.getShaderTexture(i);
+            for (int i = 0; i < textures.length; i++) {
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
+                if (hasSamplers) samplers[i] = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
+                textures[i] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+                shaderTextures[i] = RenderSystem.getShaderTexture(i);
             }
             GlStateManager._activeTexture(GL13.GL_TEXTURE0+3);starTex=GL11.glGetInteger(GL30.GL_TEXTURE_BINDING_2D_ARRAY);
-            GlStateManager._activeTexture(GL13.GL_TEXTURE5);layoutTex=GL11.glGetInteger(GL31.GL_TEXTURE_BINDING_BUFFER);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE5);
+            if (hasSamplers) samplers[5] = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
+            layoutTex = GL11.glGetInteger(GL31.GL_TEXTURE_BINDING_BUFFER);
         }
         public void close() {
             if(GL.getCapabilities().OpenGL33)for(int i=0;i<samplers.length;i++)GL33.glBindSampler(i,samplers[i]);

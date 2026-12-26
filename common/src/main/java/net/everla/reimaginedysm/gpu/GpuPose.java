@@ -9,6 +9,9 @@ import java.nio.ByteBuffer;
 
 /** Mutable draw data belongs to one animated instance, never to shared geometry. */
 public final class GpuPose implements AutoCloseable {
+    // Native bone data and std430 BoneData share the same two matrices and four integer fields.
+    static final int BONE_BYTES = 2 * 16 * Float.BYTES + 4 * Integer.BYTES;
+
     private static final java.util.Map<Integer,Long> versions=new java.util.HashMap<>();
     private static long versionCounter;
     public static void changed(int buffer){versions.put(buffer,++versionCounter);}
@@ -19,6 +22,7 @@ public final class GpuPose implements AutoCloseable {
     final WeakReference<float[]> owner;
     long touched = System.nanoTime();
     public final int boneSsbo;
+    private final BoneTexture boneTexture;
     public final ByteBuffer boneBuffer;
     private int xformVbo, xformVao;
     private int groupVbo,groupVao;
@@ -34,10 +38,20 @@ public final class GpuPose implements AutoCloseable {
 
     GpuPose(float[] parameters, int boneCount) {
         owner = new WeakReference<>(parameters);
-        boneBuffer = MemoryUtil.memAlloc(boneCount * 144);
-        boneSsbo = GlStateManager._glGenBuffers();
-        GlStateManager._glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, boneSsbo);
-        GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, (long) boneCount * 144, GL15.GL_DYNAMIC_DRAW);
+        boneBuffer = MemoryUtil.memAlloc(Math.multiplyExact(boneCount, BONE_BYTES));
+        if (GpuCapability.usesBufferTexture()) {
+            boneSsbo = 0;
+            boneTexture = new BoneTexture();
+        } else {
+            boneTexture = null;
+            boneSsbo = GlStateManager._glGenBuffers();
+            GlStateManager._glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, boneSsbo);
+            GL15.glBufferData(GL43.GL_SHADER_STORAGE_BUFFER, boneBuffer.capacity(), GL15.GL_DYNAMIC_DRAW);
+        }
+    }
+
+    int drawBinding() {
+        return boneTexture != null ? boneTexture.id() : boneSsbo;
     }
 
     public int xformVbo() { return xformVbo; }
@@ -72,6 +86,10 @@ public final class GpuPose implements AutoCloseable {
     }
 
     public void uploadBones() {
+        if (boneTexture != null) {
+            boneTexture.upload(boneBuffer);
+            return;
+        }
         GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, boneSsbo);
         // A queued draw can still reference the previous pose, even for this
         // instance (shadow, translucent pass or the next frame). Orphan storage
@@ -84,7 +102,9 @@ public final class GpuPose implements AutoCloseable {
         if (xformVao != 0) return;
         xformVbo = GlStateManager._glGenBuffers();
         GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, xformVbo);
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, (long) mesh.vertexCount * 36, GL15.GL_DYNAMIC_DRAW);
+        long bytes = (long) mesh.vertexCount * 36;
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, bytes, GL15.GL_DYNAMIC_DRAW);
+        ShaderUtil.requireBuffer(GL15.GL_ARRAY_BUFFER, bytes);
         xformVao = GL30.glGenVertexArrays();
         GlStateManager._glBindVertexArray(xformVao);
         GlStateManager._glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, mesh.ibo);
@@ -107,7 +127,11 @@ public final class GpuPose implements AutoCloseable {
     @Override public void close() {
         if (closed) return;
         closed = true;
-        forget(boneSsbo);GlStateManager._glDeleteBuffers(boneSsbo);
+        if (boneTexture != null) boneTexture.close();
+        else {
+            forget(boneSsbo);
+            GlStateManager._glDeleteBuffers(boneSsbo);
+        }
         if (xformVbo != 0) GlStateManager._glDeleteBuffers(xformVbo);
         if (xformVao != 0) GL30.glDeleteVertexArrays(xformVao);
         if(surfaceSolids!=0)GL15.glDeleteBuffers(surfaceSolids);
